@@ -932,6 +932,8 @@ function _insertarProductosEspecialesEnListaPrincipal(especiales) {
 // Se dispara una sola vez, justo después de que el catálogo principal de
 // Yesos haya cargado por primera vez.
 document.addEventListener('catalogoCargado', function() {
+    // DESACTIVADO: ya no se mezclan productos de Velas ni de Etiquetas dentro del catálogo de Yesos
+    return;
     if (_especialesInsertados) return;
     _especialesInsertados = true;
     cargarProductosEspecialesVelas();
@@ -1186,6 +1188,10 @@ function insertarBarrasCategoriaProductos() {
     // Quitar barras y avisos insertados previamente (se recalculan en cada render)
     grid.querySelectorAll('.barra-categoria-fila, .hoja-vacia').forEach(function(b) { b.remove(); });
 
+    // Barras de categoría DESACTIVADAS (ya no se muestran): solo se limpian las que hubiera
+    window._hojaPlanActual = null;
+    return;
+
     // ── Modo por hojas: etiqueta + "Ver más →" en la Hoja 1; título en las hojas de categoría ──
     var plan = window._hojaPlanActual;
     if (plan && _modoHojasActivo()) {
@@ -1414,9 +1420,8 @@ window.insertarBarrasCategoriaProductos = insertarBarrasCategoriaProductos;
     function actualizarPaginacion() {
         tarjetasVisibles = obtenerTarjetasVisibles();
         // Modo por hojas (Hoja 1 resumen + una hoja por categoría) o paginación normal de 30
-        _planHojas = _modoHojasActivo()
-            ? _construirPlanHojas(Array.from(document.querySelectorAll('#gridProductos .card-dinamica')))
-            : null;
+        // Hojas por categoría y resumen de la Hoja 1 DESACTIVADOS: paginación normal de 30 productos por página
+        _planHojas = null;
         var paginaInicial = 1;
         // Solo restaurar la página guardada en el hash durante la carga inicial,
         // no al cambiar filtros (para evitar mostrar páginas desincronizadas).

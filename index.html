@@ -715,6 +715,20 @@
         </div>
     </div>
 
+    <!-- ===== BOTÓN PÍLDORA «JUEGOS POLO» — justo debajo de la foto de perfil ===== -->
+    <div style="display:flex; justify-content:center; padding:0 16px 6px; background:transparent;">
+        <a id="btnJuegosPolo" href="https://elpoldigital.github.io/juegospolo" target="_blank" rel="noopener"
+           style="display:inline-flex; align-items:center; gap:12px; padding:6px 30px 6px 6px; min-width:210px; text-decoration:none; background:linear-gradient(135deg, #d4af37, #b8860b); color:#ffffff; border-radius:999px; font-size:1.15rem; font-weight:700; font-family:inherit; box-shadow:0 4px 10px rgba(184,134,11,0.35); transition:filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;"
+           onmouseover="this.style.filter='brightness(1.08)'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 14px rgba(184,134,11,0.45)';"
+           onmouseout="this.style.filter='brightness(1)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 10px rgba(184,134,11,0.35)';">
+            <img src="imagenes/logo-juegos-polo.webp" alt="Juegos Polo"
+                 style="width:44px; height:44px; border-radius:50%; object-fit:cover; flex-shrink:0; box-shadow:0 2px 6px rgba(0,0,0,0.25); display:block;"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+            <span style="display:none; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.25); align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0;">🎮</span>
+            <span style="flex:1; text-align:center;">Juegos Polo</span>
+        </a>
+    </div>
+
     <!-- ===== TÍTULO DE PÁGINA + BOTÓN BAZAR + BOTÓN TIENDA ===== -->
     <div style="text-align:center; padding: 24px 16px 18px; background:transparent; box-sizing:border-box; width:100%; position:relative;">
         <!-- Wrapper del título con submenú posicionado -->
@@ -724,9 +738,6 @@
                 style="font-size:4rem; font-weight:900; color:#f0e4cc; letter-spacing:3px; margin:0; font-family:'Playfair Display',Georgia,serif; font-style:italic; line-height:1.1; cursor:pointer; transition:color 0.2s; user-select:none; display:block;"
                 onmouseover="this.style.color='#e0b878'"
                 onmouseout="this.style.color='#f0e4cc'">Yesos Polo Kukúmita</h1>
-            <p style="font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:1.05rem; color:rgba(240,228,204,0.82); letter-spacing:0.4px; margin:6px 0 0; max-width:520px; line-height:1.5;">
-                Figuras y macetas de yeso para pintar, hechas a mano en Morelia. Para bodas, bautizos, primeras comuniones, aniversarios luctuosos, fin de novenario, baby showers, XV años y más.
-            </p>
             <!-- Submenú del título — aparece debajo, centrado -->
             <div id="submenuTitulo" style="display:none; position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.18); border:1.5px solid #e8ddd5; min-width:280px; z-index:600; overflow:hidden; animation:submenuFadeIn 0.2s ease;">
                 <div style="padding:14px 18px 10px; border-bottom:1px solid #f0eae4;">
@@ -743,14 +754,14 @@
         <div style="margin-bottom:18px; position:relative; display:block; overflow:visible;">
             <button id="btnYesosKukumita"
                     onclick="toggleSubmenuYesos()"
-                    style="display:inline-flex; align-items:center; gap:10px; background:linear-gradient(135deg, #d4af37, #b8860b); color:#ffffff; border:none; border-radius:999px; padding:9px 44px; font-size:1.05rem; font-weight:700; font-family:inherit; cursor:pointer; transition:filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; box-shadow:0 4px 10px rgba(184,134,11,0.35);"
+                    style="display:inline-flex; align-items:center; gap:10px; background:linear-gradient(135deg, #d4af37, #b8860b); color:#ffffff; border:none; border-radius:999px; padding:7px 20px; font-size:0.95rem; font-weight:700; font-family:inherit; cursor:pointer; transition:filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; box-shadow:0 4px 10px rgba(184,134,11,0.35);"
                     onmouseover="this.style.filter='brightness(1.08)'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 14px rgba(184,134,11,0.45)';"
                     onmouseout="this.style.filter='brightness(1)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 10px rgba(184,134,11,0.35)';">
                 <img src="imagenes/logo-velas-kukumita.webp" alt="Velas Kukúmita"
                      style="width:22px; height:22px; border-radius:50%; object-fit:cover; flex-shrink:0; box-shadow:0 2px 6px rgba(0,0,0,0.2); display:block;"
                      onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
                 <span style="display:none; width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,0.25); align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">🪨</span>
-                También vendemos Velas — presiona aquí para visitar la página ▾
+                También vendemos Velas ▾
             </button>
             <!-- Submenú desplegable con logo + texto + botón píldora -->
             <div id="submenuYesosKukumita"
