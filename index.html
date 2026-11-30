@@ -68,7 +68,19 @@
 
     <!-- Favicon -->
     <link rel="icon" type="image/webp" href="imagenes/perfil-yesoskukumita.webp">
-    <link rel="apple-touch-icon" href="imagenes/perfil-yesoskukumita.webp">
+    <link rel="apple-touch-icon" href="imagenes/icono-180-yesos.png">
+
+    <!-- App instalable (PWA): manifest, color de la barra y captura del aviso de instalación -->
+    <link rel="manifest" href="pwa/manifest-polo.webmanifest">
+    <meta name="theme-color" content="#5c4d43">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Yesos Polo">
+    <script>
+        // Chrome puede avisar «se puede instalar» antes de que cargue pwa/pwa-polo.js: se guarda aquí
+        window.__pwa = { evento: null };
+        addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__pwa.evento = e; });
+    </script>
 
     <!-- Fuentes de Google -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,9 +94,9 @@
     <!-- Fredoka: tipografía del título que el editor de imagen pone sobre la foto del producto -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=6">
-    <link rel="stylesheet" href="admin-producto.css?v=7">
-    <link rel="stylesheet" href="mesa-admin.css?v=6">
-    <link rel="stylesheet" href="cubo-3d.css?v=1">
+    <link rel="stylesheet" href="admin/admin-producto.css?v=7">
+    <link rel="stylesheet" href="admin/mesa-admin.css?v=6">
+    <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
 
     <!-- Estilos botones de modo catálogo -->
     <style>
@@ -2247,10 +2259,11 @@
     <script src="config.js?v=12"></script>
     <script src="app.js?v=8"></script>
 <script src="etiquetas-barra.js?v=1"></script>
-    <script src="admin-producto.js?v=10"></script>
-    <script src="mesa-admin.js?v=15"></script>
-    <script src="cubo-3d.js?v=1"></script>
-    <script src="editor-imagen.js?v=1"></script>
+    <script src="admin/admin-producto.js?v=10"></script>
+    <script src="admin/mesa-admin.js?v=15"></script>
+    <script src="admin/cubo-3d.js?v=1"></script>
+    <script src="admin/editor-imagen.js?v=1"></script>
+<script src="pwa/pwa-polo.js?v=1"></script>
 
     <!-- ── AUTO-FIX MÓVIL: detecta y elimina cualquier elemento que desborde el viewport ── -->
     <script>
