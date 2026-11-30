@@ -98,6 +98,7 @@
     <link rel="stylesheet" href="admin/mesa-admin.css?v=6">
     <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
+    <link rel="stylesheet" href="admin/config-pagina.css?v=1">
 
     <!-- Estilos botones de modo catálogo -->
     <style>
@@ -700,24 +701,15 @@
     <div style="display:flex; justify-content:center; align-items:center; padding:28px 16px; background:transparent;">
         <div style="position:relative;">
             <div id="imgPerfilBtn"
-                 onclick="event.stopPropagation(); toggleSubmenuPerfil('imagen')"
-                 style="width:220px; height:220px; max-width:70vw; max-height:70vw; border-radius:50%; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,0.15); cursor:pointer; transition:transform 0.2s, box-shadow 0.2s; position:relative; border:3px solid #e8ddd5;"
-                 onmouseover="this.style.transform='scale(1.015)'; this.style.boxShadow='0 8px 32px rgba(0,0,0,0.22)';"
-                 onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 24px rgba(0,0,0,0.15)';">
+                 style="width:220px; height:220px; max-width:70vw; max-height:70vw; border-radius:50%; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,0.15); position:relative; border:3px solid #e8ddd5;">
                 <img src="imagenes/perfil-yesoskukumita.webp" alt="Yesos Polo Kukúmita" style="width:100%; height:100%; object-fit:cover; display:block;">
             </div>
-            <!-- Submenú de imagen -->
-            <div id="submenuImagen" style="display:none; position:absolute; top:calc(100% + 12px); left:50%; transform:translateX(-50%); background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.18); border:1.5px solid #e8ddd5; min-width:240px; z-index:500; overflow:hidden; animation:submenuFadeIn 0.2s ease;">
-                <div style="padding:16px 18px 14px; text-align:center;">
-                    <p style="margin:0 0 14px; font-size:0.82rem; color:#8c7565; line-height:1.6;">Taller artesanal de yesos y decoración — Morelia, Michoacán.</p>
-                </div>
-            </div>
-        </div>
+                    </div>
     </div>
 
     <!-- ===== BOTÓN PÍLDORA «JUEGOS POLO» — justo debajo de la foto de perfil ===== -->
     <div style="display:flex; justify-content:center; padding:0 16px 6px; background:transparent;">
-        <a id="btnJuegosPolo" href="https://elpoldigital.github.io/juegospolo" target="_blank" rel="noopener"
+        <a id="btnJuegosPolo" href="https://elpolodigital.github.io/juegospolo/" target="_blank" rel="noopener"
            style="display:inline-flex; align-items:center; gap:12px; padding:6px 30px 6px 6px; min-width:210px; text-decoration:none; background:linear-gradient(135deg, #d4af37, #b8860b); color:#ffffff; border-radius:999px; font-size:1.15rem; font-weight:700; font-family:inherit; box-shadow:0 4px 10px rgba(184,134,11,0.35); transition:filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;"
            onmouseover="this.style.filter='brightness(1.08)'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 14px rgba(184,134,11,0.45)';"
            onmouseout="this.style.filter='brightness(1)'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 10px rgba(184,134,11,0.35)';">
@@ -734,21 +726,8 @@
         <!-- Wrapper del título con submenú posicionado -->
         <div style="position:relative; display:inline-block; margin-bottom:14px;">
             <h1 id="tituloVelasKukumita"
-                onclick="event.stopPropagation(); toggleSubmenuPerfil('titulo')"
-                style="font-size:4rem; font-weight:900; color:#f0e4cc; letter-spacing:3px; margin:0; font-family:'Playfair Display',Georgia,serif; font-style:italic; line-height:1.1; cursor:pointer; transition:color 0.2s; user-select:none; display:block;"
-                onmouseover="this.style.color='#e0b878'"
-                onmouseout="this.style.color='#f0e4cc'">Yesos Polo Kukúmita</h1>
-            <!-- Submenú del título — aparece debajo, centrado -->
-            <div id="submenuTitulo" style="display:none; position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.18); border:1.5px solid #e8ddd5; min-width:280px; z-index:600; overflow:hidden; animation:submenuFadeIn 0.2s ease;">
-                <div style="padding:14px 18px 10px; border-bottom:1px solid #f0eae4;">
-                    <p style="margin:0; font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:#aaa;">Nombre del negocio</p>
-                </div>
-                <div style="padding:18px 18px 14px;">
-                    <p style="font-family:'Playfair Display',Georgia,serif; font-style:italic; font-size:1.5rem; font-weight:900; color:#111; margin:0 0 16px; text-align:center; letter-spacing:2px;">Yesos Polo Kukúmita</p>
-                    <p style="font-size:0.82rem; color:#8c7565; margin:0 0 16px; text-align:center; line-height:1.6;">Taller de yesos y decoración, en Morelia, Michoacán.</p>
-                </div>
+                style="font-size:4rem; font-weight:900; color:#f0e4cc; letter-spacing:3px; margin:0; font-family:'Playfair Display',Georgia,serif; font-style:italic; line-height:1.1; user-select:none; display:block;">Yesos Polo Kukúmita</h1>
             </div>
-        </div>
 
         <!-- Botón píldora Yesos Polo Kukúmita — justo debajo del título, encima de los botones principales -->
         <div style="margin-bottom:18px; position:relative; display:block; overflow:visible;">
@@ -819,6 +798,8 @@
         </div>
         <p style="font-size:0.78rem; color:#aaa; margin:10px 0 0; letter-spacing:0.3px;">↓ Ver próximas fechas, ubicaciones, horarios y nuestras mesas</p>
     </div>
+    <!-- Aquí la zona «🏷️ Busca por etiqueta» (la dibuja etiquetas-barra.js) -->
+    <div id="anclaZonaEtiquetas"></div>
 
     <!-- ===== MODAL UBER ENVÍOS ===== -->
     <div class="modal-info-social-overlay" id="modalUber" onclick="if(event.target===this)cerrarModalUber()">
@@ -2026,13 +2007,14 @@
 
     <!-- JavaScript externo -->
     <script src="config.js?v=12"></script>
-    <script src="app.js?v=8"></script>
-<script src="etiquetas-barra.js?v=1"></script>
+    <script src="app.js?v=9"></script>
+<script src="etiquetas-barra.js?v=3"></script>
     <script src="admin/admin-producto.js?v=10"></script>
     <script src="admin/mesa-admin.js?v=15"></script>
     <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>
     <script src="admin/editor-imagen.js?v=1"></script>
+    <script src="admin/config-pagina.js?v=1"></script>
 <script src="pwa/pwa-polo.js?v=1"></script>
 
     <!-- ── AUTO-FIX MÓVIL: detecta y elimina cualquier elemento que desborde el viewport ── -->

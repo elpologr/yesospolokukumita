@@ -1,18 +1,36 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // YESOS (Polo y Fer) — Zona «🏷️ Busca por etiqueta»: botones grandes en UNA fila que se desliza hacia los lados
 // Se carga DESPUÉS de app.js. Es el mismo archivo para Yesos Polo Kukúmita y Yesos Fer Kukúmita.
-//   · Va justo arriba de los botones Biografía / Catálogo / Ofertas / Más Vendidos.
+//   · Fer: va justo arriba de los botones Biografía / Catálogo / Ofertas / Más Vendidos. Polo: va debajo de los botones Búscanos en Tienda / Bazar / Ver nuestras Mesas (usa <div id="anclaZonaEtiquetas"> de index.html).
 //   · Los botones salen SOLOS de los filtros que ya existen en «Busca por Evento» y «Filtrar por Forma» (index.html): si agregas
 //     o quitas un filtro allá, aquí cambia sin tocar este archivo. Solo se muestran las etiquetas que tienen al menos un producto.
 //   · Al tocar un botón se abre el catálogo y se aplica ese filtro con las mismas funciones de siempre
 //     (filtrarPorEventoCarrusel / seleccionarFormaCarrusel). No se inventa ningún filtro nuevo.
 //   · Se desliza con el dedo o con las flechas ‹ › (5 botones a la vez en computadora, 2 en celular).
-//   · No usa Apps Script ni la hoja de cálculo: no hay nada que configurar.
+//   · QUÉ botones se muestran y EN QUÉ ORDEN lo decide el administrador (botón ⚙ de arriba a la derecha → «Barra de etiquetas»).
+//     Esa lista se guarda en el Apps Script (solo administradores escriben) y aquí se lee con un GET público. Sin lista guardada, se muestran todas.
 // ══════════════════════════════════════════════════════════════════════════════
 (function () {
     'use strict';
 
     var zona = null, fila = null, estadoEl = null, activo = null;
+    // Configuración del administrador: null = mostrar todas; arreglo = solo esas claves ("evento:slug" / "forma:slug"), en ese orden
+    var cfgBarra = null, listo = false, CACHE_CFG = 'polo-barra-etiquetas';
+    function leerCacheCfg() { try { var t = localStorage.getItem(CACHE_CFG); if (t) { var a = JSON.parse(t); if (Array.isArray(a)) return a; } } catch (e) {} return null; }
+    function guardarCacheCfg(a) { try { if (a) localStorage.setItem(CACHE_CFG, JSON.stringify(a)); else localStorage.removeItem(CACHE_CFG); } catch (e) {} }
+    function cargarCfg() {
+        var url = (window.CONFIG && CONFIG.APPS_SCRIPT_URL) || (typeof CONFIG !== 'undefined' && CONFIG.APPS_SCRIPT_URL) || '';
+        if (!url) return Promise.resolve();
+        return fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'accion=barra', { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { if (j && j.ok) { cfgBarra = Array.isArray(j.barra) ? j.barra : null; guardarCacheCfg(cfgBarra); } })
+            .catch(function () { /* sin red: se queda con la copia guardada o con «todas» */ });
+    }
+    function aplicarCfg(lista) {
+        if (!Array.isArray(cfgBarra)) return lista;
+        var porClave = {}; lista.forEach(function (o) { porClave[o.clave] = o; });
+        return cfgBarra.map(function (k) { return porClave[k]; }).filter(Boolean);
+    }
 
     function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
     function sinAcentos(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -41,7 +59,7 @@
     }
 
     // ── Filtros que ya existen en la página (se leen de sus botones, así nunca se desfasan) ──
-    function opciones() {
+    function opciones(todas) {   // todas = true: incluye también las etiquetas sin productos (lo usa el panel de configuración)
         var cards = tarjetas(), usaTipos = filtroDeFormaUsaTipos(), out = [], vistos = {};
         function recoger(selector, attr, tipo) {
             document.querySelectorAll(selector).forEach(function (b) {
@@ -50,11 +68,11 @@
                 var clave = tipo + ':' + slug;
                 if (vistos[clave]) return; vistos[clave] = 1;
                 var hay = cards.some(function (c) { return tipo === 'evento' ? coincideEvento(c, slugDe(slug)) : coincideForma(c, slug, usaTipos); });
-                if (!hay) return;
+                if (!hay && !todas) return;
                 var txt = (b.textContent || '').replace(/\s+/g, ' ').trim();
                 var m = txt.match(/^(\S+)\s+(.+)$/), emoji = '🏷️', nombre = txt;
                 if (m && !/[\p{L}\p{N}]/u.test(m[1])) { emoji = m[1]; nombre = m[2]; }
-                out.push({ clave: clave, tipo: tipo, slug: slug, emoji: emoji, nombre: nombre, btn: b });
+                out.push({ clave: clave, tipo: tipo, slug: slug, emoji: emoji, nombre: nombre, btn: b, conProductos: hay });
             });
         }
         recoger('.btn-evento-carrusel:not(.btn-forma-carrusel)', 'data-evento', 'evento');
@@ -138,8 +156,9 @@
 
     // ── Dibujar la zona ──
     function pintar() {
-        var lista = opciones();
-        var barra = document.getElementById('pillNavBarra');
+        var lista = aplicarCfg(opciones());
+        // Fer: va arriba de la barra de píldoras. Polo: esa barra ya no existe; va en #anclaZonaEtiquetas (justo debajo de «Búscanos en Tienda / Bazar / Ver nuestras Mesas»)
+        var barra = document.getElementById('pillNavBarra') || document.getElementById('anclaZonaEtiquetas');
         if (!barra || !barra.parentNode) return;
         // En Fer la barra va dentro de un grupo con su título: la zona va antes del grupo completo
         var ancla = (barra.closest && barra.closest('.pill-nav-grupo')) || barra;
@@ -198,9 +217,17 @@
     }
 
     function iniciar() {
-        pintar();
+        cfgBarra = leerCacheCfg();                       // primer dibujo inmediato con la última configuración conocida
         // El catálogo se vuelve a dibujar cuando termina de cargar (y otra vez al sumar los productos de Velas): se actualiza la zona
-        document.addEventListener('catalogoCargado', function () { setTimeout(pintar, 0); });
+        document.addEventListener('catalogoCargado', function () { setTimeout(function () { if (listo) pintar(); }, 0); });
+        listo = true; pintar();
+        cargarCfg().then(function () { pintar(); });     // y se corrige si el servidor tiene algo distinto
     }
+    // API para el panel de configuración de administradores (admin/config-pagina.js)
+    window.EtiquetasBarra = {
+        opciones: function () { return opciones(true); },
+        configActual: function () { return Array.isArray(cfgBarra) ? cfgBarra.slice() : null; },
+        establecer: function (arr) { cfgBarra = Array.isArray(arr) ? arr.slice() : null; guardarCacheCfg(cfgBarra); pintar(); }
+    };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
