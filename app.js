@@ -1,5 +1,5 @@
 // ============================================================
-// YESOS KUKÚMITA — app.js
+// YESOS POLO KUKÚMITA — app.js
 // JavaScript extraído y organizado desde index.html.
 // Incluye:
 //   - cargarCatalogo()  : fetch dinámico desde Google Sheets CSV
@@ -6002,7 +6002,7 @@ function aplicarFiltroFormaCarrusel() {
 // AVISO DE PRIVACIDAD Y COOKIES
 // ══════════════════════════════════════════════════════════════════
 
-var _COOKIE_KEY = 'yesosfer-cookies-aceptadas';
+var _COOKIE_KEY = 'yesospolo-cookies-aceptadas';
 
 /**
  * Inicializa la barra de cookies al cargar la página.
