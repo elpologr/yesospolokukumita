@@ -497,7 +497,12 @@ function mostrarEstadoCarga(mensaje, esError) {
 // Lee listaProductos y genera dinámicamente cada tarjeta .card-dinamica
 // ══════════════════════════════════════════════════════════════════════════════
 function renderizarCatalogoCompleto() {
-    renderizarCatalogoEnGrid('gridProductos', listaProductos);
+    // ORDEN INVERTIDO: los productos de la hoja de cálculo se pintan de la ÚLTIMA fila a la primera
+    // (lo más nuevo se ve primero). Los productos externos (Velas / Etiquetas) siguen al final:
+    // su lugar en pantalla lo decide la Hoja 1.
+    var propios  = listaProductos.filter(function(p) { return !p._origenExterno; }).reverse();
+    var externos = listaProductos.filter(function(p) { return  p._origenExterno; });
+    renderizarCatalogoEnGrid('gridProductos', propios.concat(externos));
 }
 
 // ── Versión genérica: pinta cualquier lista de productos en cualquier grid ──
@@ -1055,6 +1060,11 @@ function _hayBusquedaDeTextoActiva() {
 // ══════════════════════════════════════════════════════════════════════════════
 var PRODUCTOS_POR_HOJA = 30;
 var PRIMERA_HOJA_PRODUCTOS = 2;   // la hoja 1 es el resumen
+// ORDEN INVERTIDO (lo más nuevo primero): cada nombre de NOMBRES_HOJAS sigue perteneciendo a su bloque de 30 filas de la hoja de
+// cálculo (el 1.er nombre = filas 2-31, etc.), pero en la página los bloques salen al revés: la Hoja 2 es el ÚLTIMO bloque de
+// la hoja de cálculo y, dentro de cada hoja, la fila más baja de Google Sheets se ve primero. Un bloque nuevo que aún no tiene
+// nombre en NOMBRES_HOJAS se llama así:
+var NOMBRE_BLOQUE_NUEVO = 'Novedades';
 
 // Nombre de cada hoja (en orden, empezando en la hoja 2). texto = etiqueta de la fila en la Hoja 1;
 // nota = texto que se muestra arriba de la hoja (si no se pone, se usa "texto");
@@ -1083,6 +1093,7 @@ function _hojaDeCard(card) {
 }
 
 // Arma las hojas a partir de las tarjetas del grid. paginas[0] = Hoja 1 (resumen).
+// Orden invertido: la hoja n de la página muestra el bloque (maxHoja - (n - 2)) de la hoja de cálculo, de la fila más baja a la más alta.
 function _construirPlanHojas(cards) {
     var porHoja = {}, maxHoja = PRIMERA_HOJA_PRODUCTOS, etiquetasExt = [], velas = [];
     cards.forEach(function(c) {
@@ -1094,33 +1105,35 @@ function _construirPlanHojas(cards) {
         (porHoja[h] = porHoja[h] || []).push(c);
         if (h > maxHoja) maxHoja = h;
     });
-    // Siempre se muestran al menos las hojas con nombre que ya tienen algún producto o están antes de la última con productos
+    // Dentro de cada hoja: la fila más baja de Google Sheets primero
     Object.keys(porHoja).forEach(function(h) {
-        porHoja[h].sort(function(a, b) { return parseInt(a.getAttribute('data-sheet-row'), 10) - parseInt(b.getAttribute('data-sheet-row'), 10); });
+        porHoja[h].sort(function(a, b) { return parseInt(b.getAttribute('data-sheet-row'), 10) - parseInt(a.getAttribute('data-sheet-row'), 10); });
     });
+    // Bloque de la hoja de cálculo que le toca a la hoja n de la página
+    function bloqueDePagina(n) { return maxHoja - (n - PRIMERA_HOJA_PRODUCTOS); }
 
-    // Hoja 1: primeros 3 de las hojas 2 a 9, luego Etiquetas y al final Velas
+    // Hoja 1: primeros 3 de cada hoja (en el orden en que salen en la página), luego Etiquetas y al final Velas
     var resumen = [], filas = [];
     function agregarFila(info, lista) {
         if (!lista || !lista.length) return;
         filas.push(Object.assign({ inicio: resumen.length }, info));
         resumen = resumen.concat(lista.slice(0, 3));
     }
-    NOMBRES_HOJAS.forEach(function(cfg, i) {
-        if (cfg.sinFilaEnResumen) return;
-        var n = i + PRIMERA_HOJA_PRODUCTOS;
-        agregarFila({ texto: cfg.texto, pagina: n }, porHoja[n]);
-    });
+    for (var n = PRIMERA_HOJA_PRODUCTOS; n <= maxHoja; n++) {
+        var bloque = bloqueDePagina(n), cfgR = _nombreHoja(bloque);
+        if (cfgR && cfgR.sinFilaEnResumen) continue;
+        agregarFila({ texto: cfgR ? cfgR.texto : NOMBRE_BLOQUE_NUEVO, pagina: n }, porHoja[bloque]);
+    }
     agregarFila({ texto: 'Etiquetas', irAModo: 'etiquetas' }, etiquetasExt);
     agregarFila({ texto: 'Velas', enlace: ENLACE_VELAS }, velas);
 
     var paginas = [{ titulo: 'Inicio', nota: '', cards: resumen, filas: filas }];
-    for (var n = PRIMERA_HOJA_PRODUCTOS; n <= maxHoja; n++) {
-        var cfg = _nombreHoja(n);
+    for (var m = PRIMERA_HOJA_PRODUCTOS; m <= maxHoja; m++) {
+        var bq = bloqueDePagina(m), cfg = _nombreHoja(bq);
         paginas.push({
-            titulo: cfg ? cfg.texto : 'Hoja ' + n,
+            titulo: cfg ? cfg.texto : NOMBRE_BLOQUE_NUEVO,
             nota: cfg ? (cfg.nota || cfg.texto) : '',
-            cards: porHoja[n] || []
+            cards: porHoja[bq] || []
         });
     }
     return paginas;
