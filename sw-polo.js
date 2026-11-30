@@ -8,7 +8,7 @@
 //     Firebase guarda la sesión por su cuenta (IndexedDB), este archivo no la ve.
 //  4. «Primero red, luego copia»: el administrador siempre recibe el código más nuevo; la copia solo se usa sin internet o si la red tarda más de 3 s.
 // CUÁNDO SUBIR VERSION: solo si agregas o quitas archivos de la lista de abajo (los que ya están se actualizan solos con la red).
-const VERSION = 1;
+const VERSION = 2;
 const CACHE = "yesos-polo-kukumita-v" + VERSION;
 const ESPERA_RED = 3000;
 
@@ -16,16 +16,18 @@ const ARCHIVOS = [
   "./",
   "index.html",
   "style.css",
-  "admin-producto.css",
-  "mesa-admin.css",
-  "cubo-3d.css",
+  "admin/admin-producto.css",
+  "admin/mesa-admin.css",
+  "modulos/mesas.css",
+  "admin/cubo-3d.css",
   "config.js",
   "app.js",
   "etiquetas-barra.js",
-  "admin-producto.js",
-  "mesa-admin.js",
-  "cubo-3d.js",
-  "editor-imagen.js",
+  "admin/admin-producto.js",
+  "admin/mesa-admin.js",
+  "modulos/mesas.js",
+  "admin/cubo-3d.js",
+  "admin/editor-imagen.js",
   "pwa/pwa-polo.js",
   "pwa/manifest-polo.webmanifest",
   "imagenes/icono-180-yesos.png",

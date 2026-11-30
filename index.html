@@ -96,6 +96,7 @@
     <link rel="stylesheet" href="style.css?v=6">
     <link rel="stylesheet" href="admin/admin-producto.css?v=7">
     <link rel="stylesheet" href="admin/mesa-admin.css?v=6">
+    <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
 
     <!-- Estilos botones de modo catálogo -->
@@ -275,6 +276,122 @@
     }
     .modo-oscuro .selector-modo-mas-submenu { background: rgba(255,255,255,0.06); }
     </style>
+<style id="catalogo-como-velas">
+/* Zona del catálogo igual que en velas: 4 botones + barra de búsqueda */
+.selector-modo-velas-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 12px 14px;
+    }
+.selector-modo-velas {
+        display: grid;
+        grid-template-columns: repeat(3, 135px);
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+    }
+.btn-modo-velas {
+        border: none;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.18s, color 0.18s, transform 0.12s, box-shadow 0.18s;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.10);
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 135px;
+        height: 135px;
+        padding: 12px 9px;
+        box-sizing: border-box;
+        border-radius: 24px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.2;
+        overflow: hidden;
+        white-space: normal;
+    }
+.btn-modo-velas:active {
+        transform: scale(0.96);
+    }
+.btn-modo-velas .btn-modo-velas-emoji {
+        font-size: 2.1rem;
+        line-height: 1;
+    }
+.btn-modo-velas .btn-modo-velas-subtitulo {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 600;
+        opacity: 0.75;
+    }
+.btn-modo-velas .btn-modo-velas-label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+.btn-modo-mostrar-todo {
+        background: #1a1a1a;
+        color: #fff;
+    }
+.btn-modo-mostrar-todo:hover {
+        background: #333;
+    }
+.btn-modo-mostrar-todo.activo {
+        background: #666;
+        color: #fff;
+    }
+.modo-oscuro .btn-modo-mostrar-todo { background: #e0e0e0; color: #111; }
+.modo-oscuro .btn-modo-mostrar-todo.activo { background: #999; color: #111; }
+@media (max-width: 480px) {
+  .selector-modo-velas {
+            grid-template-columns: repeat(3, 100px);
+            gap: 6px;
+        }
+  .btn-modo-velas {
+            width: 100px;
+            height: 100px;
+            padding: 8px 6px;
+            gap: 3px;
+        }
+  .btn-modo-velas .btn-modo-velas-emoji { font-size: 1.6rem; }
+  .btn-modo-velas .btn-modo-velas-subtitulo { font-size: 0.56rem; }
+  .btn-modo-velas .btn-modo-velas-label { font-size: 0.66rem; }
+}
+.btn-modo-velas.btn-modo-largo {
+        grid-column: 1 / -1;
+        width: 100%;
+        flex-direction: row;
+        gap: 14px;
+    }
+.btn-modo-velas.btn-modo-largo .btn-modo-velas-emoji { font-size: 2.6rem; }
+.btn-modo-velas.btn-modo-largo .btn-modo-velas-label { font-size: 1.35rem; }
+.btn-modo-filtros { background: #ffc8d8; color: #8b2040; }
+.btn-modo-filtros:hover { background: #ffaac0; }
+.btn-modo-filtros.abierto { background: #e8607a; color: #fff; box-shadow: 0 3px 10px rgba(232,96,122,0.35); }
+.btn-modo-ofertas { background: #ffb4a2; color: #7a1f10; }
+.btn-modo-ofertas:hover { background: #ff9a85; }
+.btn-modo-masvendidos { background: #ffe08a; color: #6b4a00; }
+.btn-modo-masvendidos:hover { background: #f7d062; }
+@media (max-width: 480px) {
+  .btn-modo-velas.btn-modo-largo { width: 100%; height: 100px; }
+  .btn-modo-velas.btn-modo-largo .btn-modo-velas-emoji { font-size: 2rem; }
+  .btn-modo-velas.btn-modo-largo .btn-modo-velas-label { font-size: 1.05rem; }
+}
+/* ── Barra de búsqueda fija del catálogo ── */
+.buscador-catalogo { display: flex; align-items: center; gap: 10px; max-width: 640px; margin: 14px auto 6px; padding: 4px 14px; background: #fff; border: 2px solid #e0d5cc; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); transition: border-color 0.16s, box-shadow 0.16s; }
+.buscador-catalogo:focus-within { border-color: #8c7565; box-shadow: 0 2px 12px rgba(140,117,101,0.22); }
+.bc-lupa { flex: 0 0 auto; color: #8c7565; }
+.bc-input { flex: 1 1 auto; min-width: 0; border: none; outline: none; background: transparent; padding: 11px 0; font-size: 16px; color: #362a22; font-family: inherit; }
+.bc-input::placeholder { color: #bba898; }
+.bc-limpiar { flex: 0 0 auto; width: 30px; height: 30px; border: none; border-radius: 50%; background: #efe7df; color: #5c4d43; font-size: 14px; font-weight: 800; cursor: pointer; line-height: 1; padding: 0; }
+.bc-limpiar:active { background: #e0d5cc; }
+.bc-resultados { max-width: 640px; margin: 4px auto 0; text-align: center; font-size: 0.95rem; font-weight: 700; color: #8c7565; }
+</style>
 </head>
 <body>
 
@@ -530,18 +647,6 @@
                     <span>🌙 Modo oscuro</span>
                     <div class="toggle-interruptor-drawer" id="toggleOscuroDrawer"></div>
                 </button>
-                <!-- Preferencia de página de inicio -->
-                <p style="font-size:0.75rem; font-weight:700; color:#aaa; text-transform:uppercase; letter-spacing:0.7px; margin:10px 0 6px;">🏠 Página de inicio</p>
-                <div style="display:flex; gap:6px;">
-                    <button id="btnInicioProductos" class="drawer-sub-btn" onclick="setPaginaInicio('productos')"
-                        style="flex:1; font-size:0.8rem; padding:8px 6px;">
-                        🛍️ Productos
-                    </button>
-                    <button id="btnInicioBiografia" class="drawer-sub-btn" onclick="setPaginaInicio('biografia')"
-                        style="flex:1; font-size:0.8rem; padding:8px 6px;">
-                        🕯️ Biografía
-                    </button>
-                </div>
                 <a href="https://wa.me/524431382094?text=Hola,%20me%20interesa%20una%20vela"
                    target="_blank" style="text-decoration:none; margin-top:6px; display:block;">
                     <button class="drawer-sub-btn" style="width:100%; background:#e8fef0; border-color:#25D366; color:#128c35;">
@@ -605,11 +710,6 @@
             <div id="submenuImagen" style="display:none; position:absolute; top:calc(100% + 12px); left:50%; transform:translateX(-50%); background:#fff; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.18); border:1.5px solid #e8ddd5; min-width:240px; z-index:500; overflow:hidden; animation:submenuFadeIn 0.2s ease;">
                 <div style="padding:16px 18px 14px; text-align:center;">
                     <p style="margin:0 0 14px; font-size:0.82rem; color:#8c7565; line-height:1.6;">Taller artesanal de yesos y decoración — Morelia, Michoacán.</p>
-                    <button onclick="irAZonaInteractiva(); cerrarSubmenus();"
-                        style="width:100%; background:linear-gradient(135deg,#f5a623,#e8921a); color:white; border:none; border-radius:999px; padding:12px 20px; font-size:0.9rem; font-weight:800; cursor:pointer; font-family:inherit; transition:opacity 0.2s;"
-                        onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
-                        🎉 Visitar Zona Interactiva
-                    </button>
                 </div>
             </div>
         </div>
@@ -635,11 +735,6 @@
                 <div style="padding:18px 18px 14px;">
                     <p style="font-family:'Playfair Display',Georgia,serif; font-style:italic; font-size:1.5rem; font-weight:900; color:#111; margin:0 0 16px; text-align:center; letter-spacing:2px;">Yesos Polo Kukúmita</p>
                     <p style="font-size:0.82rem; color:#8c7565; margin:0 0 16px; text-align:center; line-height:1.6;">Taller de yesos y decoración, en Morelia, Michoacán.</p>
-                    <button onclick="irAZonaInteractiva(); cerrarSubmenus();"
-                        style="width:100%; background:linear-gradient(135deg,#f5a623,#e8921a); color:white; border:none; border-radius:999px; padding:12px 20px; font-size:0.9rem; font-weight:800; cursor:pointer; font-family:inherit; transition:opacity 0.2s;"
-                        onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
-                        🎉 Visitar Zona Interactiva
-                    </button>
                 </div>
             </div>
         </div>
@@ -704,8 +799,14 @@
                 <span id="btnBazarImgWrap" style="width:40px; height:40px; border-radius:50%; overflow:hidden; flex-shrink:0; background:rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:1.4rem;">🗓️</span>
                 <span style="font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; letter-spacing:1px;">Búscanos en Bazar</span>
             </a>
+            <!-- Botón Ver nuestras Mesas (modulos/mesas.js) — público: cualquiera puede verlas -->
+            <a href="#" onclick="event.preventDefault(); if (typeof abrirMesas === 'function') abrirMesas();"
+               style="display:inline-flex; align-items:center; gap:10px; background:#4f7d4a; color:white; text-decoration:none; border-radius:999px; padding:14px 24px; font-size:1.1rem; font-weight:700; font-family:inherit; box-shadow:0 4px 18px rgba(79,125,74,0.3); transition:all 0.25s; cursor:pointer; border:none; justify-content:center; flex:1; min-width:140px; max-width:300px;">
+                <span style="width:40px; height:40px; border-radius:50%; overflow:hidden; flex-shrink:0; background:rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:1.4rem;">🪑</span>
+                <span style="font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; letter-spacing:1px;">Ver nuestras Mesas</span>
+            </a>
         </div>
-        <p style="font-size:0.78rem; color:#aaa; margin:10px 0 0; letter-spacing:0.3px;">↓ Ver próximas fechas, ubicaciones y horarios</p>
+        <p style="font-size:0.78rem; color:#aaa; margin:10px 0 0; letter-spacing:0.3px;">↓ Ver próximas fechas, ubicaciones, horarios y nuestras mesas</p>
     </div>
 
     <!-- ===== MODAL UBER ENVÍOS ===== -->
@@ -791,367 +892,6 @@
         </div>
     </div>
 
-    <!-- ===== BARRA DE PÍLDORAS: BIOGRAFÍA / OFERTAS / MÁS VENDIDOS ===== -->
-    <div class="pill-nav-barra" id="pillNavBarra">
-        <button class="pill-btn" id="pillBiografia" onclick="activarPill('biografia')">
-            <span style="font-size:2.25rem; line-height:1;">🕯️</span>
-            <span class="pill-btn-label">Biografía</span>
-        </button>
-        <button class="pill-btn" id="pillProductos" onclick="activarPill('productos')">
-            <span style="font-size:2.25rem; line-height:1;">🛍️</span>
-            <span class="pill-btn-label">Catálogo</span>
-        </button>
-        <button class="pill-btn" id="pillOfertas" onclick="activarPill('ofertas')">
-            <span style="font-size:2.25rem; line-height:1;">🏷️</span>
-            <span class="pill-btn-label">Ofertas</span>
-        </button>
-        <button class="pill-btn" id="pillMasVendidos" onclick="activarPill('masvendidos')">
-            <span style="font-size:2.25rem; line-height:1;">🏆</span>
-            <span class="pill-btn-label">Más Vendidos</span>
-        </button>
-    </div>
-
-    <!-- Panel Biografía -->
-    <div class="pill-panel" id="panelPillBiografia">
-        <div class="pill-panel-inner">
-
-            <!-- Encabezado decorativo -->
-            <div style="font-size:1.2rem; letter-spacing:10px; text-align:center; color:#c9a98a; margin-bottom:14px;">✦ &nbsp; ✦ &nbsp; ✦</div>
-
-            <h2 style="text-align:center; font-size:2.6rem; font-weight:800; color:#362a22; letter-spacing:2px; margin:0 0 28px 0; font-family:'Playfair Display', Georgia, serif; font-style:italic; line-height:1.2;">El inicio del emprendimiento</h2>
-
-            <!-- Subtítulo de sección -->
-            <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
-                <div style="flex:1; height:1.5px; background:linear-gradient(to right,transparent,#e8ddd5);"></div>
-                <h3 style="font-size:1rem; color:#8c7565; margin:0; font-weight:700; white-space:nowrap; font-style:italic;">Nuestra Historia: Familia, Yeso y Corazón</h3>
-                <div style="flex:1; height:1.5px; background:linear-gradient(to left,transparent,#e8ddd5);"></div>
-            </div>
-
-            <!-- Párrafo 1 -->
-            <p style="color:#5c4d43; line-height:1.9; font-size:0.93rem; margin-bottom:18px;">
-                El camino de Yesos Polo Kukúmita comenzó con el motor más puro que existe: el amor de una madre. Con el gran reto de criar a sus dos hijos y el deseo inquebrantable de salir adelante, nuestra fundadora comenzó a moldear un sueño con sus propias manos: figuras y macetas de yeso hechas con cariño y mucha paciencia. Lo que empezó en la calidez del hogar, poco a poco se transformó en un arte propio, reflejando una dedicación que no pasó desapercibida.
-            </p>
-
-            <!-- Párrafo 2 -->
-            <!-- ✏️ PENDIENTE: si hay algún hito real (ferias, clientes especiales, cuántos años llevan
-                 haciendo yeso, alguna anécdota), cuéntamelo y reemplazo este párrafo con eso. -->
-            <p style="color:#5c4d43; line-height:1.9; font-size:0.93rem; margin-bottom:18px;">
-                Con el tiempo, ese esfuerzo constante la llevó a recorrer bazares y exposiciones en Morelia y otros puntos de Michoacán, donde la calidad y el detalle de cada pieza de yeso fueron abriendo puertas y ganando el cariño de quienes las conocían. Así nació la tradición de figuras y macetas de yeso para pintar que hoy sigue viva en cada pedido que sale de nuestro taller — perfectas para bodas, bautizos, primeras comuniones, aniversarios luctuosos, fin de novenario, baby showers, XV años y más.
-            </p>
-
-            <!-- Párrafo 3 + botón Yesos -->
-            <p style="color:#5c4d43; line-height:1.9; font-size:0.93rem; margin-bottom:12px;">
-                El sueño creció y con él llegó nuestro primer local físico, el cual fue evolucionando y cambiando de ubicación hasta encontrar su hogar actual en <strong style="color:#8c7565;">Prados Verdes, Las Primaveras número 519</strong>. Hoy en día, nos hemos adaptado a los nuevos tiempos: operamos como un taller a puerta cerrada enfocado en la venta por internet y la atención personalizada. Por ello, te invitamos a visitarnos en nuestro espacio únicamente con cita previa.
-            </p>
-            <p style="color:#5c4d43; line-height:1.9; font-size:0.93rem; margin-bottom:16px;">
-                También nos encanta el trato frente a frente, así que puedes consultar los próximos eventos en los que participaremos en la sección <em>"Búscanos en bazar"</em>, ubicada justo debajo del título principal de nuestra página web.
-            </p>
-            <!-- Botón → sección bazar -->
-            <div style="text-align:center; margin-bottom:24px;">
-                <a href="#" onclick="event.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(function(){if(typeof abrirModalBazar==='function')abrirModalBazar();},600);"
-                   style="display:inline-flex; align-items:center; gap:8px; background:#8c7565; color:white; text-decoration:none; border-radius:999px; padding:11px 26px; font-size:0.92rem; font-weight:700; font-family:inherit; box-shadow:0 3px 10px rgba(140,117,101,0.25); transition:all 0.22s;">
-                    🗓️ Ver próximas fechas de bazar
-                </a>
-            </div>
-
-            <!-- Párrafo 4 -->
-            <p style="color:#5c4d43; line-height:1.9; font-size:0.93rem; margin-bottom:12px;">
-                Hoy, la empresa sigue más a flote y fuerte que nunca. Aquellos dos niños por los que todo inició han crecido; el hijo mayor se ha convertido en programador y diseñador web, siendo el creador de este sitio que hoy estás navegando, poniendo su conocimiento al servicio del negocio familiar. Por su parte, su hijo Fer decidió seguir firmemente los pasos artesanales de su madre, expandiendo el entorno familiar con nuevos proyectos que comparten la misma esencia artística.
-            </p>
-
-            <!-- Párrafo 5 -->
-            <p style="color:#5c4d43; line-height:1.9; font-size:0.93rem; margin-bottom:24px;">
-                Somos una familia unida por la creatividad, el trabajo duro y el deseo de seguir decorando tus momentos más especiales.
-            </p>
-
-            <!-- Párrafo 6 + botón WhatsApp -->
-            <p style="color:#5c4d43; line-height:1.9; font-size:0.93rem; margin-bottom:16px;">
-                Para cualquier información, pedido personalizado o cotización, no dudes en comunicarte con nosotros vía WhatsApp. ¡Será un placer atenderte!
-            </p>
-            <!-- Botón → WhatsApp / Cita -->
-            <div style="text-align:center; margin-bottom:28px;">
-                <a href="https://wa.me/524431382094?text=Hola,%20me%20interesa%20una%20cita%20o%20cotización" target="_blank"
-                   style="display:inline-flex; align-items:center; gap:8px; background:#25D366; color:white; text-decoration:none; border-radius:999px; padding:11px 26px; font-size:0.92rem; font-weight:700; font-family:inherit; box-shadow:0 3px 10px rgba(37,211,102,0.3); transition:all 0.22s;">
-                    💬 Pedir cita o cotización por WhatsApp
-                </a>
-            </div>
-
-            <!-- Cierre decorativo -->
-            <div style="font-size:1.1rem; letter-spacing:10px; text-align:center; color:#c9a98a; margin-top:28px;">✦ &nbsp; ✦ &nbsp; ✦</div>
-
-            <!-- ══════════════════════════════════════════════════ -->
-            <!-- SECCIÓN: NUESTRAS OTRAS REDES SOCIALES            -->
-            <!-- ══════════════════════════════════════════════════ -->
-            <div style="width:60px; height:1.5px; background:linear-gradient(90deg,transparent,#c9a98a,transparent); margin:36px auto 28px; border-radius:2px;"></div>
-
-            <h2 style="text-align:center; font-size:2.6rem; font-weight:800; color:#362a22; letter-spacing:2px; margin:0 0 14px 0; font-family:'Playfair Display', Georgia, serif; font-style:italic; line-height:1.2;">Nuestras otras redes sociales</h2>
-
-            <p style="color:#5c4d43; line-height:1.75; font-size:0.93rem; margin-bottom:24px; text-align:center;">
-                Revisa nuestros videos en YouTube.<br>
-                <span style="color:#8c7565; font-weight:600;">Filtra aquí por red social.</span>
-            </p>
-
-            <!-- Botones filtro redes sociales (pastel) -->
-            <div id="redesFiltrosBtns" style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:20px;">
-                <button onclick="filtrarVideosRed('youtube')" id="btnRedYT"
-                   style="display:inline-flex; align-items:center; gap:9px; background:#ffd6d6; color:#b30000; border:2px solid #ffaaaa; border-radius:999px; padding:11px 22px; font-size:0.92rem; font-weight:700; font-family:inherit; cursor:pointer; transition:all 0.22s;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#b30000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                    YouTube
-                </button>
-            </div>
-
-            <!-- Panel de videos desplegable -->
-            <div id="panelVideosRedes" style="display:none; animation: pillFadeIn 0.25s ease;">
-                <div id="gridVideosRedes" style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:8px;"></div>
-            </div>
-
-            <!-- ══════════════════════════════════════════════════ -->
-            <!-- ZONA INTERACTIVA — ancla para navegación          -->
-            <!-- ══════════════════════════════════════════════════ -->
-            <div id="zona-interactiva" style="scroll-margin-top:80px;">
-                <div style="width:60px; height:1.5px; background:linear-gradient(90deg,transparent,#c9a98a,transparent); margin:36px auto 28px; border-radius:2px;"></div>
-
-                <h2 style="text-align:center; font-size:2.6rem; font-weight:800; color:#362a22; letter-spacing:2px; margin:0 0 14px 0; font-family:'Playfair Display', Georgia, serif; font-style:italic; line-height:1.2;">Zona Interactiva</h2>
-
-                <!-- Tarjeta de bienvenida -->
-                <div style="background:linear-gradient(135deg,#fdf3e7,#fae8d0); border:2px solid #e8c89a; border-radius:18px; padding:26px 24px 22px; margin-bottom:0; position:relative; overflow:hidden;">
-                    <!-- Brillo decorativo -->
-                    <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,130,0.35),transparent);pointer-events:none;"></div>
-
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-                        <span style="font-size:1.6rem;">🎉</span>
-                        <p style="color:#5c4d43; font-size:0.93rem; font-weight:700; margin:0; line-height:1.5;">Bienvenido a la zona interactiva</p>
-                    </div>
-
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:20px;">
-                        Felicitaciones, no muchos visitan estas zonas en las páginas web. Aquí encontrarás premios ocultos muy divertidos, y empezamos con un <strong>cupón del 15% de descuento</strong> en cualquier producto de tu elección. Da clic en el siguiente botón para que se guarde en tu zona de carrito y podrás usarlo en un producto en tu siguiente compra.
-                    </p>
-
-                    <!-- Estado: listo para reclamar -->
-                    <div id="zonaCupon15Estado" style="text-align:center;">
-                        <button id="btnReclamarCupon15"
-                            onclick="reclamarCuponZonaInteractiva()"
-                            style="display:inline-flex; align-items:center; gap:10px; background:linear-gradient(135deg,#f5a623,#e8921a); color:white; border:none; border-radius:999px; padding:14px 32px; font-size:1rem; font-weight:800; font-family:inherit; box-shadow:0 4px 16px rgba(232,146,26,0.4); cursor:pointer; transition:all 0.25s; letter-spacing:0.3px;">
-                            🎟️ Reclamar cupón del 15%
-                        </button>
-                        <p style="font-size:0.75rem; color:#9a8878; margin-top:10px; letter-spacing:0.3px;">El cupón se guarda en tu carrito y se aplica automáticamente.</p>
-                    </div>
-                </div>
-
-                <!-- ══════════════════════════ -->
-                <!-- RECUADRO: CONOCE AL CREADOR -->
-                <!-- ══════════════════════════ -->
-                <div style="background:linear-gradient(135deg,#fdf3e7,#fae8d0); border:2px solid #e8c89a; border-radius:18px; padding:26px 24px 22px; margin-top:28px; position:relative; overflow:hidden;">
-                    <!-- Brillo decorativo -->
-                    <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,130,0.35),transparent);pointer-events:none;"></div>
-
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-                        <span style="font-size:1.6rem;">💻</span>
-                        <p style="color:#5c4d43; font-size:0.93rem; font-weight:700; margin:0; line-height:1.5;">Conoce al creador de esta página</p>
-                    </div>
-
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:16px;">
-                        Yesos Polo Kukúmita tuvo a un hijo muy trabajador, él creó esta página web, y si quieres tener tu página web con tu nombre y el famoso <strong>.com</strong>, entra a su página web, te la dejo a continuación:
-                    </p>
-
-                    <div style="margin-bottom:20px;">
-                        <a href="https://elpologr.github.io/elpolo/" target="_blank" rel="nofollow"
-                           style="display:flex; align-items:center; gap:0; background:linear-gradient(135deg,#8c7565,#5c4d43); color:white; text-decoration:none; border-radius:14px; overflow:hidden; width:100%; box-shadow:0 5px 20px rgba(92,77,67,0.35); transition:all 0.25s;"
-                           onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 28px rgba(92,77,67,0.45)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 5px 20px rgba(92,77,67,0.35)';">
-                            <div style="width:80px; height:80px; flex-shrink:0; overflow:hidden; background:rgba(0,0,0,0.2);">
-                                <img src="imagenes/logo-polo.webp" alt="Polo"
-                                     style="width:100%; height:100%; object-fit:cover; display:block;"
-                                     onerror="_fallbackIcono(this, '🌐')">
-                            </div>
-                            <div style="flex:1; padding:16px 20px; font-size:1rem; font-weight:800; font-family:inherit; letter-spacing:0.5px;">
-                                🌐 Visitar página de Polo
-                            </div>
-                        </a>
-                    </div>
-
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:0;">
-                        Mi hijo Polo ha pasado desde bailarín a youtuber, mucho tiempo fue guardia de seguridad y él, junto con su hermano Fer, pusieron en marcha su propia empresa, lo que les permitió dejar de ser empleados con el salario mínimo para tener su propio negocio, apoyándome y creando este entorno familiar que puedes conocer de cerca y saber con confianza que te daremos productos de la mejor calidad: desde velas, yesos, hasta páginas web. Y eso me lleva al siguiente tema.
-                    </p>
-                </div>
-
-                <!-- ══════════════════════════════════════ -->
-                <!-- RECUADRO: ELBA RODRÍGUEZ AVALOS      -->
-                <!-- ══════════════════════════════════════ -->
-                <div style="background:linear-gradient(135deg,#fdf3e7,#fae8d0); border:2px solid #e8c89a; border-radius:18px; padding:26px 24px 22px; margin-top:28px; position:relative; overflow:hidden;">
-                    <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,130,0.35),transparent);pointer-events:none;"></div>
-
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-                        <span style="font-size:1.6rem;">🎵</span>
-                        <p style="color:#5c4d43; font-size:0.93rem; font-weight:700; margin:0; line-height:1.5;">Elba Rodríguez Avalos — El pilar de la familia</p>
-                    </div>
-
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:16px;">
-                        Elba Rodríguez Avalos es la mamá de Yesos Polo Kukúmita, pero sobre todo, es el pilar de la familia, quien nos ha apoyado de muchas maneras. Sin embargo su historia es más grande que eso, y muchos en Morelia lo saben porque la conocen: ella es cantautora para las infancias desde hace más de 40 años, componiendo hermosas canciones infantiles y creando cuentos, poemas y presentaciones donde su objetivo es dar un rato de diversión y alegría a los niños que se encuentren en el lugar.
-                    </p>
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:20px;">
-                        Polo y Fer, sus nietos, siempre nos hemos inspirado en su nobleza. Polo ha seguido su ejemplo artístico convirtiéndose en un gran bailarín en la misma ciudad de Morelia, pero esa aún no es ni la mitad de la historia — todavía hay varios talentos en la familia que debes conocer. Pero antes, te invito a visitar la página de Elba Rodríguez Avalos:
-                    </p>
-
-                    <div style="text-align:center;">
-                    <a href="https://elpologr.github.io/elbarodriguezavalos/" target="_blank" rel="nofollow"
-                       style="display:flex; align-items:center; gap:0; background:linear-gradient(135deg,#8c7565,#5c4d43); color:white; text-decoration:none; border-radius:14px; overflow:hidden; width:100%; box-shadow:0 5px 20px rgba(92,77,67,0.35); transition:all 0.25s;"
-                       onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 28px rgba(92,77,67,0.45)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 5px 20px rgba(92,77,67,0.35)';">
-                        <div style="width:80px; height:80px; flex-shrink:0; overflow:hidden; background:rgba(0,0,0,0.2);">
-                            <img src="imagenes/logo-elba-rodriguez.webp" alt="Elba Rodríguez Avalos"
-                                 style="width:100%; height:100%; object-fit:cover; display:block;"
-                                 onerror="_fallbackIcono(this, '🎵')">
-                        </div>
-                        <div style="flex:1; padding:16px 20px; font-size:1rem; font-weight:800; font-family:inherit; letter-spacing:0.5px;">
-                            🎶 Visitar página de Elba Rodríguez Avalos
-                        </div>
-                    </a>
-                    </div>
-                </div>
-
-                <!-- ══════════════════════════════════════ -->
-                <!-- RECUADRO: LADY MONCHIS — CHEF GOURMET -->
-                <!-- ══════════════════════════════════════ -->
-                <div style="background:linear-gradient(135deg,#fdf3e7,#fae8d0); border:2px solid #e8c89a; border-radius:18px; padding:26px 24px 22px; margin-top:28px; position:relative; overflow:hidden;">
-                    <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,130,0.35),transparent);pointer-events:none;"></div>
-
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-                        <span style="font-size:1.6rem;">🍽️</span>
-                        <p style="color:#5c4d43; font-size:0.93rem; font-weight:700; margin:0; line-height:1.5;">Lady Monchis — Chef Gourmet</p>
-                    </div>
-
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:16px;">
-                        Lady Monchis, una de las hermanas de Yesos Polo Kukúmita, es una increíble chef gourmet. Siempre le he pedido que me haga unas hamburguesas grasosas estilo chatarra, pero ella es exclusivamente gourmet — simplemente no puede permitirse usar elementos saturados de grasas o conservadores artificiales, ni productos animales, y siempre hace conciencia sobre los productos que se crean abusando de animales.
-                    </p>
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:20px;">
-                        Ella jamás te va a hacer un chocolate con excesos de azúcares; para darle una firma de producción de lujo, sabe dónde conseguirte los productos de la más alta calidad, con los mejores sabores y sin conservadores — probablemente con nutrientes escondidos y con un sabor que define su calidad. También puedes visitar su página web a continuación:
-                    </p>
-
-                    <div style="text-align:center;">
-                    <a href="https://elpologr.github.io/ladymonchis/" target="_blank" rel="nofollow"
-                       style="display:flex; align-items:center; gap:0; background:linear-gradient(135deg,#8c7565,#5c4d43); color:white; text-decoration:none; border-radius:14px; overflow:hidden; width:100%; box-shadow:0 5px 20px rgba(92,77,67,0.35); transition:all 0.25s;"
-                       onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 28px rgba(92,77,67,0.45)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 5px 20px rgba(92,77,67,0.35)';">
-                        <div style="width:80px; height:80px; flex-shrink:0; overflow:hidden; background:rgba(0,0,0,0.2);">
-                            <img src="imagenes/logo-lady-monchis.webp" alt="Lady Monchis"
-                                 style="width:100%; height:100%; object-fit:cover; display:block;"
-                                 onerror="_fallbackIcono(this, '🍽️')">
-                        </div>
-                        <div style="flex:1; padding:16px 20px; font-size:1rem; font-weight:800; font-family:inherit; letter-spacing:0.5px;">
-                            🍴 Visitar página de Lady Monchis
-                        </div>
-                    </a>
-                    </div>
-                </div>
-
-                <!-- ══════════════════════════════════════════ -->
-                <!-- RECUADRO: LADY ORLANDO — ARTISTA VISUAL  -->
-                <!-- ══════════════════════════════════════════ -->
-                <div style="background:linear-gradient(135deg,#fdf3e7,#fae8d0); border:2px solid #e8c89a; border-radius:18px; padding:26px 24px 22px; margin-top:28px; position:relative; overflow:hidden;">
-                    <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,130,0.35),transparent);pointer-events:none;"></div>
-
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-                        <span style="font-size:1.6rem;">🎨</span>
-                        <p style="color:#5c4d43; font-size:0.93rem; font-weight:700; margin:0; line-height:1.5;">Lady Orlando — Artista Visual e Ilustradora</p>
-                    </div>
-
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:16px;">
-                        Lady Orlando es otra hermana de Yesos Polo Kukúmita, y otro gran talento artístico de la familia. Es una destacada artista visual e ilustradora: desde que tenía 4 años comenzó a dibujar, pero sin duda destacó por su gran talento, especialmente en el puntillismo y el trazo fino.
-                    </p>
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:20px;">
-                        Ha sido reconocida internacionalmente por su técnica minuciosa y detallada, y su estilo melancólico y solitario. Puede lograr retratos detallados de personajes reales o imaginarios, incluyendo magníficas ilustraciones inspiradas en músicos y cineastas. También puedes visitar su página web a continuación:
-                    </p>
-
-                    <div style="text-align:center;">
-                    <a href="https://elpologr.github.io/ladyorlando/" target="_blank" rel="nofollow"
-                       style="display:flex; align-items:center; gap:0; background:linear-gradient(135deg,#8c7565,#5c4d43); color:white; text-decoration:none; border-radius:14px; overflow:hidden; width:100%; box-shadow:0 5px 20px rgba(92,77,67,0.35); transition:all 0.25s;"
-                       onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 28px rgba(92,77,67,0.45)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 5px 20px rgba(92,77,67,0.35)';">
-                        <div style="width:80px; height:80px; flex-shrink:0; overflow:hidden; background:rgba(0,0,0,0.2);">
-                            <img src="imagenes/logo-lady-orlando.webp" alt="Lady Orlando"
-                                 style="width:100%; height:100%; object-fit:cover; display:block;"
-                                 onerror="_fallbackIcono(this, '🖋️')">
-                        </div>
-                        <div style="flex:1; padding:16px 20px; font-size:1rem; font-weight:800; font-family:inherit; letter-spacing:0.5px;">
-                            🖋️ Visitar página de Lady Orlando
-                        </div>
-                    </a>
-                    </div>
-                </div>
-
-                <!-- ══════════════════════════════════════════ -->
-                <!-- RECUADRO: EL BIÓLOGO POLO — ACUARIO      -->
-                <!-- ══════════════════════════════════════════ -->
-                <div style="background:linear-gradient(135deg,#fdf3e7,#fae8d0); border:2px solid #e8c89a; border-radius:18px; padding:26px 24px 22px; margin-top:28px; position:relative; overflow:hidden;">
-                    <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,130,0.35),transparent);pointer-events:none;"></div>
-
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-                        <span style="font-size:1.6rem;">🐠</span>
-                        <p style="color:#5c4d43; font-size:0.93rem; font-weight:700; margin:0; line-height:1.5;">El Biólogo Polo — Acuario & Especies Marinas</p>
-                    </div>
-
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:16px;">
-                        El Biólogo Polo no es el mismo Polo que creó la página — esta vez estamos hablando del hermano de Yesos Polo Kukúmita. El Biólogo Polo tiene un acuario y ofrece los servicios más profesionales y completos para instalación de peceras, adaptación de entornos marinos, filtros de agua dulce y salada para diferentes especies, y aditivos de todo tipo necesarios para la alimentación y el cuidado de tus mascotas acuáticas.
-                    </p>
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:20px;">
-                        Te invito a que visites su página web — te recordará aquellas visitas al acuario del vecindario o al zoológico de tu infancia:
-                    </p>
-
-                    <div style="text-align:center;">
-                    <a href="https://elpologr.github.io/equusacuario/" target="_blank" rel="nofollow"
-                       style="display:flex; align-items:center; gap:0; background:linear-gradient(135deg,#8c7565,#5c4d43); color:white; text-decoration:none; border-radius:14px; overflow:hidden; width:100%; box-shadow:0 5px 20px rgba(92,77,67,0.35); transition:all 0.25s;"
-                       onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 28px rgba(92,77,67,0.45)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 5px 20px rgba(92,77,67,0.35)';">
-                        <div style="width:80px; height:80px; flex-shrink:0; overflow:hidden; background:rgba(0,0,0,0.2);">
-                            <img src="imagenes/logo-equus-acuario.webp" alt="Equus Acuario"
-                                 style="width:100%; height:100%; object-fit:cover; display:block;"
-                                 onerror="_fallbackIcono(this, '🐟')">
-                        </div>
-                        <div style="flex:1; padding:16px 20px; font-size:1rem; font-weight:800; font-family:inherit; letter-spacing:0.5px;">
-                            🐟 Visitar Equus Acuario
-                        </div>
-                    </a>
-                    </div>
-                </div>
-
-                <!-- ══════════════════════════════════════════ -->
-                <!-- RECUADRO: VÍCTOR MORÁN — MÚSICO / VOCAL   -->
-                <!-- ══════════════════════════════════════════ -->
-                <div style="background:linear-gradient(135deg,#fdf3e7,#fae8d0); border:2px solid #e8c89a; border-radius:18px; padding:26px 24px 22px; margin-top:28px; position:relative; overflow:hidden;">
-                    <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,130,0.35),transparent);pointer-events:none;"></div>
-
-                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-                        <span style="font-size:1.6rem;">🎤</span>
-                        <p style="color:#5c4d43; font-size:0.93rem; font-weight:700; margin:0; line-height:1.5;">Víctor Morán — Vocalista & Compositor</p>
-                    </div>
-
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:16px;">
-                        Víctor Morán es otro talento artístico de la familia — esta vez no es hermano ni hijo de Yesos Polo Kukúmita, sino su primo. Al igual que Elba Rodríguez, siguió el camino de la música y la composición de letras, sobre todo enfocado al Pop, Rock, Funk y R&B.
-                    </p>
-                    <p style="color:#5c4d43; line-height:1.85; font-size:0.93rem; margin-bottom:20px;">
-                        Su camino lo llevó a convertirse en vocalista de Marco Antonio Solís, y continúa construyendo su marca con nueva música a su propio estilo. Puedes visitar su página a continuación:
-                    </p>
-
-                    <div style="text-align:center;">
-                    <a href="https://elpologr.github.io/victormoran/" target="_blank" rel="nofollow"
-                       style="display:flex; align-items:center; gap:0; background:linear-gradient(135deg,#8c7565,#5c4d43); color:white; text-decoration:none; border-radius:14px; overflow:hidden; width:100%; box-shadow:0 5px 20px rgba(92,77,67,0.35); transition:all 0.25s;"
-                       onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 28px rgba(92,77,67,0.45)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 5px 20px rgba(92,77,67,0.35)';">
-                        <div style="width:80px; height:80px; flex-shrink:0; overflow:hidden; background:rgba(0,0,0,0.2);">
-                            <img src="imagenes/logo-victor-moran.webp" alt="Víctor Morán"
-                                 style="width:100%; height:100%; object-fit:cover; display:block;"
-                                 onerror="_fallbackIcono(this, '🎵')">
-                        </div>
-                        <div style="flex:1; padding:16px 20px; font-size:1rem; font-weight:800; font-family:inherit; letter-spacing:0.5px;">
-                            🎵 Visitar página de Víctor Morán
-                        </div>
-                    </a>
-                    </div>
-                </div>
-
-                <!-- Cierre decorativo -->
-                <div style="font-size:1.1rem; letter-spacing:10px; text-align:center; color:#c9a98a; margin-top:32px;">✦ &nbsp; ✦ &nbsp; ✦</div>
-            </div>
-
-            <!-- Grid videos responsivo en móvil: 1 columna -->
-            
-        </div>
-    </div>
 
     <!-- Panel Ofertas — carrusel dinámico -->
     <div class="pill-panel" id="panelPillOfertas">
@@ -1207,25 +947,30 @@
         <!-- Barra de búsqueda global eliminada (queda la de cada categoría) -->
 
         <!-- ===== BOTONES DE MODO: MOSTRAR TODO + PRODUCTOS / ARREGLOS / DECORACIONES / ETIQUETAS ===== -->
-        <div class="selector-modo-velas-wrap" id="selectorModoVelas">
-            <button class="btn-modo-velas btn-modo-mostrar-todo activo" id="btnModoTodosProductos" onclick="cambiarModoVelas('mostrar_todo')">
-                <span style="font-size:2.25rem; line-height:1;">🗂️</span>
-                <span class="pill-btn-label">Mostrar Todo</span>
-            </button>
-            <button class="btn-modo-velas btn-modo-arreglos" id="btnModoArreglos" onclick="cambiarModoVelas('arreglos')">
-                <span style="font-size:2.25rem; line-height:1;">🕯️</span>
-                <span class="pill-btn-label">Arreglos</span>
-            </button>
-            <button class="btn-modo-velas btn-modo-paquetes" id="btnModoPaquetes" onclick="cambiarModoVelas('paquetes')">
-                <span style="font-size:2.25rem; line-height:1;">📦</span>
-                <span class="pill-btn-label">Paquetes</span>
-            </button>
-            <button class="btn-modo-velas btn-modo-etiquetas" id="btnModoEtiquetas" onclick="cambiarModoVelas('etiquetas')">
-                <span style="font-size:2.25rem; line-height:1;">🏷️</span>
-                <span class="pill-btn-label">Etiquetas</span>
-            </button>
+        <div class="selector-modo-velas-wrap">
+            <!-- Fila 1: un solo botón largo. Fila 2: Filtros de productos / Ofertas / Más Vendidos -->
+            <div class="selector-modo-velas" id="selectorModoVelas">
+                <button class="btn-modo-velas btn-modo-mostrar-todo btn-modo-largo activo" id="btnModoTodosProductos" onclick="cambiarModoVelas('mostrar_todo'); irABuscadorCatalogo();">
+                    <span class="btn-modo-velas-emoji">🛍️</span>
+                    <span class="btn-modo-velas-label">Buscar productos</span>
+                </button>
+                <button class="btn-modo-velas btn-modo-extra btn-modo-filtros" id="btnModoFiltros" onclick="togglePanelFiltrosProductos()">
+                    <span class="btn-modo-velas-emoji">🔎</span>
+                    <span class="btn-modo-velas-label">Filtros de<br>productos</span>
+                </button>
+                <button class="btn-modo-velas btn-modo-extra btn-modo-ofertas" id="btnModoOfertas" onclick="activarPill('ofertas'); var _p=document.getElementById('panelPillOfertas'); if(_p) _p.scrollIntoView({behavior:'smooth', block:'start'});">
+                    <span class="btn-modo-velas-emoji">🏷️</span>
+                    <span class="btn-modo-velas-label">Ofertas</span>
+                </button>
+                <button class="btn-modo-velas btn-modo-extra btn-modo-masvendidos" id="btnModoMasVendidos" onclick="activarPill('masvendidos'); var _p=document.getElementById('panelPillMasVendidos'); if(_p) _p.scrollIntoView({behavior:'smooth', block:'start'});">
+                    <span class="btn-modo-velas-emoji">🏆</span>
+                    <span class="btn-modo-velas-label">Más Vendidos</span>
+                </button>
+            </div>
         </div>
 
+        <!-- ===== FILTROS DE PRODUCTOS (se abre con el botón "Filtros de productos") ===== -->
+        <div id="panelFiltrosProductos" style="display:none;">
         <!-- ===== BUSCA POR EVENTO Y FORMA ===== -->
         <div style="padding: 0 0 8px 0;">
             <div style="display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
@@ -1319,6 +1064,8 @@
         }
         </style>
 
+        </div><!-- /panelFiltrosProductos -->
+
         <!-- ===== PANEL FILTROS UNIFICADO ===== -->
 
         <!-- FILTRO DE PRECIO — ARREGLOS -->
@@ -1385,7 +1132,7 @@
         </div>
 
         <!-- ARREGLOS — barra de búsqueda (debajo del filtro de precio) -->
-        <div class="panel-busqueda-unificado visible" id="panelArreglos">
+        <div class="panel-busqueda-unificado visible" id="panelArreglos" style="display:none !important;">
             <div class="barra-busqueda-unificada-wrap">
                 <div class="barra-busqueda-unificada" id="barraBuscadorArreglos">
                     <input type="text" id="inputBusquedaArreglos" class="bbu-input" placeholder="Buscar productos…" oninput="filtrarPorNombreUnificado('arreglos', this.value)">
@@ -1397,7 +1144,7 @@
         </div>
 
         <!-- TODOS LOS PRODUCTOS -->
-        <div class="panel-busqueda-unificado" id="panelTodos">
+        <div class="panel-busqueda-unificado" id="panelTodos" style="display:none !important;">
             <div class="barra-busqueda-unificada-wrap">
                 <div class="barra-busqueda-unificada" id="barraBuscadorTodos">
                     <input type="text" id="inputBusquedaTodos" class="bbu-input" placeholder="Buscar Todos los Productos…" oninput="filtrarPorNombreUnificado('todos', this.value)">
@@ -1519,6 +1266,17 @@
         </div>
 
         
+
+<!-- Barra de búsqueda fija del catálogo (justo arriba de los botones de página). «Buscar productos» lleva aquí -->
+<div class="container" id="zonaBuscadorCatalogo" style="padding-bottom:0;">
+    <div class="buscador-catalogo" id="barraGlobal" role="search">
+        <svg class="bc-lupa" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="inputBusquedaGlobal" class="bc-input" placeholder="Buscar productos…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar productos"
+               oninput="busquedaGlobalDebounce(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); busquedaGlobal(this.value); this.blur(); }">
+        <button type="button" id="btnLimpiarGlobal" class="bc-limpiar" style="display:none;" onclick="limpiarBusquedaGlobal(); document.getElementById('inputBusquedaGlobal').focus();" aria-label="Borrar búsqueda">✕</button>
+    </div>
+    <p class="bc-resultados" id="resultadosGlobalInfo" style="display:none;"></p>
+</div>
 
 <!-- Controles de paginación superiores -->
 <div class="container" style="padding-bottom:0;">
@@ -2261,6 +2019,7 @@
 <script src="etiquetas-barra.js?v=1"></script>
     <script src="admin/admin-producto.js?v=10"></script>
     <script src="admin/mesa-admin.js?v=15"></script>
+    <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>
     <script src="admin/editor-imagen.js?v=1"></script>
 <script src="pwa/pwa-polo.js?v=1"></script>
