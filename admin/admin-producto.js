@@ -122,16 +122,17 @@ function alternarEtiquetaEvento(btn) {
 function alternarEtiquetaForma(btn) {
     var activo = btn.classList.toggle('activo');
     btn.setAttribute('aria-pressed', activo ? 'true' : 'false');
+    validarFormularioProducto();
 }
 
 // ── Botones desplegables de etiquetas (principal / evento / forma): solo UNA zona abierta a la vez ──
 var _ACORDEON_ETIQUETAS = {
-    principal: { btn: 'btnAcPrincipal', panel: 'panelAcPrincipal', chips: 'chipsEtiquetaPrincipal' },
-    evento:    { btn: 'btnAcEvento',    panel: 'panelAcEvento',    chips: 'chipsEtiquetaEvento' },
-    forma:     { btn: 'btnAcForma',     panel: 'panelAcForma',     chips: 'chipsEtiquetaForma' }
+    tipo:   { btn: 'btnAcTipo',   panel: 'panelAcTipo',   chips: ['chipsEtiquetaPrincipal', 'chipsEtiquetaForma'] },
+    tema:   { btn: 'btnAcTema',   panel: 'panelAcTema',   chips: ['chipsTemaPrincipal', 'chipsTemaForma', 'sapSubEtiquetasLista'] },
+    evento: { btn: 'btnAcEvento', panel: 'panelAcEvento', chips: ['chipsEtiquetaEvento'] }
 };
 
-// cual = 'principal' | 'evento' | 'forma' abre esa zona y pliega las demás; null pliega todas
+// cual = 'tipo' | 'tema' | 'evento' abre esa zona y pliega las demás; null pliega todas
 function _mostrarAcordeonEtiquetas(cual) {
     Object.keys(_ACORDEON_ETIQUETAS).forEach(function (k) {
         var z = _ACORDEON_ETIQUETAS[k], b = document.getElementById(z.btn), p = document.getElementById(z.panel);
@@ -149,17 +150,21 @@ function alternarAcordeonEtiquetas(cual) {
 
 // Cuántas etiquetas hay marcadas en cada zona (también cuenta las que el producto ya tenía en la hoja al editarlo)
 function _contarAcordeonEtiquetas() {
+    var extras = _edicionProducto ? (_edicionProducto.etiquetasExtra || []).length : 0;
+    var nTipo = document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip.activo, #chipsEtiquetaForma .sap-chip.activo').length + extras;
+    var nTemaChips = document.querySelectorAll('#chipsTemaPrincipal .sap-chip.activo, #chipsTemaForma .sap-chip.activo').length;
     var n = {
-        principal: obtenerEtiquetasPrincipales().length,
-        evento: obtenerEtiquetasEvento().length,
-        forma: document.querySelectorAll('#chipsEtiquetaForma .sap-chip.activo').length
+        tipo: nTipo,
+        tema: nTemaChips + _subEtiquetasProducto.length,
+        evento: obtenerEtiquetasEvento().length
     };
+    var hayTipoGuardable = (obtenerEtiquetasPrincipales().length + obtenerEtiquetasForma().length) > 0;   // el Tipo es obligatorio
     Object.keys(_ACORDEON_ETIQUETAS).forEach(function (k) {
-        var b = document.getElementById(_ACORDEON_ETIQUETAS[k].btn), c = b && b.querySelector('.sap-ac-cuenta');
+        var bt = document.getElementById(_ACORDEON_ETIQUETAS[k].btn), c = bt && bt.querySelector('.sap-ac-cuenta');
         if (!c) return;
-        var falta = (k === 'principal' && n[k] === 0);   // la principal es obligatoria
+        var falta = (k === 'tipo' && !hayTipoGuardable);
         c.hidden = (n[k] === 0 && !falta);
-        c.textContent = falta ? 'Requerida' : String(n[k]);
+        c.textContent = falta ? 'Requerido' : String(n[k]);
         c.classList.toggle('falta', falta);
     });
 }
@@ -169,8 +174,10 @@ function _contarAcordeonEtiquetas() {
     if (!sub) { setTimeout(engancharAcordeonEtiquetas, 300); return; }
     var mo = new MutationObserver(function () { _contarAcordeonEtiquetas(); });
     Object.keys(_ACORDEON_ETIQUETAS).forEach(function (k) {
-        var g = document.getElementById(_ACORDEON_ETIQUETAS[k].chips);
-        if (g) mo.observe(g, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+        _ACORDEON_ETIQUETAS[k].chips.forEach(function (id) {
+            var g = document.getElementById(id);
+            if (g) mo.observe(g, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+        });
     });
     // Cada vez que se abre el formulario empieza con las tres zonas plegadas y los contadores al día
     new MutationObserver(function () { if (sub.classList.contains('abierto')) { _mostrarAcordeonEtiquetas(null); _contarAcordeonEtiquetas(); } })
@@ -224,7 +231,7 @@ function obtenerEtiquetasEvento() {
 
 function obtenerEtiquetasForma() {
     var lista = [];
-    document.querySelectorAll('#chipsEtiquetaForma .sap-chip.activo').forEach(function (b) {
+    document.querySelectorAll('#chipsEtiquetaForma .sap-chip.activo, #chipsTemaForma .sap-chip.activo').forEach(function (b) {
         lista.push(b.getAttribute('data-valor'));
     });
     return lista;
@@ -260,7 +267,7 @@ function _formaDeEtiqueta(t) {
 
 function obtenerEtiquetasPrincipales() {
     var lista = [];
-    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip.activo').forEach(function (b) {
+    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip.activo, #chipsTemaPrincipal .sap-chip.activo').forEach(function (b) {
         lista.push(b.getAttribute('data-valor'));
     });
     // Al editar: etiquetas que ya tenía la hoja y que no tienen botón aquí (ej. "arreglo") se conservan
@@ -301,11 +308,11 @@ function ajustarMedidaProducto(idInput, delta) {
     el.value = (nuevo === 0 && delta < 0) ? '' : String(nuevo);
 }
 
-// "Guardar" se habilita solo con nombre, precio original, imagen y al menos una etiqueta principal
+// "Guardar" se habilita solo con nombre, precio original, imagen y al menos un Tipo (etiqueta principal o de forma)
 function validarFormularioProducto() {
     var hayImagen = _imagenPrincipalLista();
     var ok = _campoProducto('inputNombreProducto') !== '' && _campoProducto('inputPrecioOriginal') !== ''
-             && hayImagen && obtenerEtiquetasPrincipales().length > 0 && !_guardandoProducto && !_procesandoFotosProducto;
+             && hayImagen && (obtenerEtiquetasPrincipales().length + obtenerEtiquetasForma().length) > 0 && !_guardandoProducto && !_procesandoFotosProducto;
     var btn = document.getElementById('btnGuardarProducto');
     if (btn) btn.disabled = !ok;
 }
@@ -313,7 +320,7 @@ function validarFormularioProducto() {
 function limpiarFormularioProducto() {
     ['inputNombreProducto', 'inputPrecioOriginal', 'inputPrecioBazar', 'inputDescripcionProducto',
      'inputUrlImagenProducto', 'inputImagenProducto', 'inputAltoProducto', 'inputAnchoProducto',
-     'inputExistenciaProducto', 'inputVideoProducto', 'inputFilaProducto'].forEach(function (id) {
+     'inputExistenciaProducto', 'inputVideoProducto', 'inputFilaProducto', 'inputSubEtiqueta'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.value = '';
     });
@@ -332,7 +339,7 @@ function limpiarFormularioProducto() {
     _estadoImagen('');
     _estadoExtrasProducto('');
     _renderExtrasProducto();
-    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip, #chipsEtiquetaEvento .sap-chip, #chipsEtiquetaForma .sap-chip').forEach(function (b) {
+    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip, #chipsEtiquetaEvento .sap-chip, #chipsEtiquetaForma .sap-chip, #chipsTemaPrincipal .sap-chip, #chipsTemaForma .sap-chip').forEach(function (b) {
         b.classList.remove('activo'); b.setAttribute('aria-pressed', 'false');
     });
     var notaEv = document.getElementById('sapEventosExtraNota');
@@ -393,6 +400,7 @@ function _renderSubEtiquetas() {
         chip.appendChild(txt); chip.appendChild(x);
         cont.appendChild(chip);
     });
+    if (typeof _contarAcordeonEtiquetas === 'function') _contarAcordeonEtiquetas();
 }
 
 // Agrega lo escrito en el campo. Acepta varias separadas por coma ("cirio, tazón").
@@ -1132,10 +1140,10 @@ function abrirSubmenuEditarProducto() {
 
     var tipos = _atributoCard(card, 'data-tipos').split('|').map(function (t) { return t.trim().toLowerCase(); }).filter(Boolean);
     var chips = {};
-    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip').forEach(function (b) { chips[b.getAttribute('data-valor')] = b; });
+    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip, #chipsTemaPrincipal .sap-chip').forEach(function (b) { chips[b.getAttribute('data-valor')] = b; });
     var extra = [];
     var chipsForma = {};
-    document.querySelectorAll('#chipsEtiquetaForma .sap-chip').forEach(function (b) { chipsForma[b.getAttribute('data-valor')] = b; });
+    document.querySelectorAll('#chipsEtiquetaForma .sap-chip, #chipsTemaForma .sap-chip').forEach(function (b) { chipsForma[b.getAttribute('data-valor')] = b; });
     tipos.forEach(function (t) {
         var forma = _formaDeEtiqueta(t);
         if (chips[t]) { chips[t].classList.add('activo'); chips[t].setAttribute('aria-pressed', 'true'); }

@@ -2497,7 +2497,8 @@ window.insertarBarrasCategoriaProductos = insertarBarrasCategoriaProductos;
         return palabras.every(function(p) {
             var variantes = expandirVariantes(p);
             // Coincide si alguna variante aparece como substring en el texto completo
-            return variantes.some(function(v) { return textoCompleto.includes(v); });
+            return variantes.some(function(v) { return textoCompleto.includes(v); })
+                || (window.TemasBusqueda ? window.TemasBusqueda.coincide(textoCompleto, p) : false); // diccionario de temas (temas-busqueda.js)
         });
     }
     // ────────────────────────────────────────────────────────────────────────
@@ -3298,7 +3299,8 @@ function _coincideDrawer(nombre, query, card) {
     var palabras = _normDrawer(query).split(/\s+/).filter(function(p){ return p.length >= 2; });
     if (!palabras.length) return true;
     return palabras.every(function(p) {
-        return _expandirDrawer(p).some(function(v){ return texto.includes(v); });
+        return _expandirDrawer(p).some(function(v){ return texto.includes(v); })
+            || (window.TemasBusqueda ? window.TemasBusqueda.coincide(texto, p) : false); // diccionario de temas (temas-busqueda.js)
     });
 }
 

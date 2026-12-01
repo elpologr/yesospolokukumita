@@ -1,7 +1,7 @@
 // PROYECTO: Yesos Polo Kukúmita · Ruta: admin/config-pagina.js
 // ══════════════════════════════════════════════════════════════════════════════
 // Botón ⚙ «Configuración de la página» (esquina superior derecha, fijo al hacer scroll) — SOLO administradores.
-// Se carga DESPUÉS de app.js y etiquetas-barra.js (ver index.html). Dos zonas:
+// Se carga DESPUÉS de app.js y etiquetas-barra.js (ver index.html). Tres zonas (la 3.ª es «Temas de búsqueda»: diccionario propio para el buscador, ver temas-busqueda.js):
 //   1) «Barra de etiquetas»: elige qué botones lleva la barra «🏷️ Busca por etiqueta» y en qué orden.
 //      Se guarda en el Apps Script (acción barraGuardar); el servidor vuelve a verificar que seas administrador.
 //   2) «Cuadrícula de productos»: todas las fotos de los productos, 12 columnas, agrupadas por etiqueta.
@@ -13,7 +13,8 @@
     'use strict';
 
     var boton = null, pantalla = null, cuerpo = null, estadoBarra = null, estadoCuad = null;
-    var tabBarraEl = null, tabCuadEl = null, tabActual = 'barra';
+    var tabBarraEl = null, tabCuadEl = null, tabTemasEl = null, tabActual = 'barra';
+    var sucioTemas = false;
     var enBarra = [];                 // claves ("evento:slug" / "forma:slug") en el orden elegido
     var opcionesTodas = [];           // todas las etiquetas conocidas (de etiquetas-barra.js)
     var sucioCuad = false, btnGuardarCuad = null, btnDeshacerCuad = null, ordenGuardado = {};
@@ -72,8 +73,10 @@
         var tc = el('button', 'cp-tab', '🧱 Cuadrícula de productos'); tc.type = 'button';
         tb.addEventListener('click', function () { cambiarTab('barra'); });
         tc.addEventListener('click', function () { cambiarTab('cuadricula'); });
-        tabs.appendChild(tb); tabs.appendChild(tc); pantalla.appendChild(tabs);
-        tabBarraEl = tb; tabCuadEl = tc;
+        var tt = el('button', 'cp-tab', '🔎 Temas de búsqueda'); tt.type = 'button';
+        tt.addEventListener('click', function () { cambiarTab('temas'); });
+        tabs.appendChild(tb); tabs.appendChild(tc); tabs.appendChild(tt); pantalla.appendChild(tabs);
+        tabBarraEl = tb; tabCuadEl = tc; tabTemasEl = tt;
 
         cuerpo = el('div', 'cp-cuerpo'); pantalla.appendChild(cuerpo);
         document.body.appendChild(pantalla);
@@ -86,19 +89,104 @@
         cambiarTab(tabActual);
     }
     function cerrar() {
+        if (tabActual === 'temas' && sucioTemas && !confirm('Hay cambios sin guardar en los temas. ¿Salir sin guardarlos?')) return;
+        sucioTemas = false;
         if (tabActual === 'cuadricula' && sucioCuad && !confirm('Hay cambios sin guardar en la cuadrícula. ¿Salir sin guardarlos?')) return;
         sucioCuad = false;
         if (pantalla) pantalla.classList.remove('abierta');
         document.body.style.overflow = '';
     }
     function cambiarTab(t) {
+        if (tabActual === 'temas' && t !== 'temas' && sucioTemas && !confirm('Hay cambios sin guardar en los temas. ¿Cambiar de zona sin guardarlos?')) return;
+        sucioTemas = false;
         if (tabActual === 'cuadricula' && t !== 'cuadricula' && sucioCuad && !confirm('Hay cambios sin guardar en la cuadrícula. ¿Cambiar de zona sin guardarlos?')) return;
         sucioCuad = false;
         tabActual = t;
         tabBarraEl.classList.toggle('activo', t === 'barra');
         tabCuadEl.classList.toggle('activo', t === 'cuadricula');
+        tabTemasEl.classList.toggle('activo', t === 'temas');
         cuerpo.textContent = ''; cuerpo.scrollTop = 0;
-        if (t === 'barra') pintarBarra(); else pintarCuadricula();
+        if (t === 'barra') pintarBarra(); else if (t === 'temas') pintarTemas(); else pintarCuadricula();
+    }
+
+    // ══════════ 3) Temas de búsqueda ══════════
+    // Diccionario que amplía el buscador: «vaquero» → vaca, caballo, toro… (temas-busqueda.js trae unos 60 ya hechos).
+    // Aquí agregas los tuyos. Se guardan en la pestaña «TemasBusqueda» de la hoja (acción temasGuardar).
+    function pintarTemas() {
+        var TB = window.TemasBusqueda;
+        var caja = el('div', 'cp-caja');
+        if (!TB) { caja.appendChild(el('p', 'cp-nota', 'No se encontró temas-busqueda.js. Revisa que esté cargado antes de app.js en index.html.')); cuerpo.appendChild(caja); return; }
+
+        caja.appendChild(el('p', 'cp-nota', 'El buscador ya trae ' + TB.totalBase() + ' temas incluidos (vaquero, muertos, anime, religioso, mascotas…). Aquí agregas los tuyos: a la izquierda lo que escribe la gente y a la derecha las palabras que debe encontrar en el NOMBRE de los productos. Separa con comas.'));
+
+        // Probador
+        caja.appendChild(el('h4', 'cp-sub', 'Probar una palabra'));
+        var prueba = el('input', 'cp-buscar'); prueba.type = 'search'; prueba.placeholder = 'Ej. vaquero'; prueba.autocomplete = 'off';
+        var resPrueba = el('p', 'cp-nota');
+        prueba.addEventListener('input', function () {
+            var p = sinAcentos(prueba.value).trim().split(/\s+/)[0] || '';
+            if (!p) { resPrueba.textContent = ''; return; }
+            var r = TB.relacionadas(p);
+            resPrueba.textContent = r.length ? 'Busca también: ' + r.slice(0, 40).join(', ') + (r.length > 40 ? '… (+' + (r.length - 40) + ')' : '') : '«' + prueba.value.trim() + '» no es un tema todavía: solo encuentra lo que diga el nombre.';
+        });
+        caja.appendChild(prueba); caja.appendChild(resPrueba);
+
+        caja.appendChild(el('h4', 'cp-sub', 'Mis temas'));
+        var listaEl = el('div', 'cp-temas'); caja.appendChild(listaEl);
+        var filas = TB.propios().map(function (p) { return { a: p[0], b: p[1] }; });
+
+        function marcar() { sucioTemas = true; btnG.disabled = false; mensaje(estadoT, ''); }
+        function dibujar() {
+            listaEl.textContent = '';
+            if (!filas.length) listaEl.appendChild(el('p', 'cp-vacio', 'Todavía no tienes temas propios.'));
+            filas.forEach(function (f, i) {
+                var card = el('div', 'cp-tema');
+                var l1 = el('label', 'cp-tema-lbl', 'La gente busca…');
+                var i1 = el('input', 'cp-buscar'); i1.type = 'text'; i1.maxLength = 300; i1.value = f.a; i1.placeholder = 'halloween, terror';
+                var l2 = el('label', 'cp-tema-lbl', 'Debe encontrar en el nombre…');
+                var i2 = el('textarea', 'cp-buscar cp-tema-area'); i2.maxLength = 700; i2.rows = 2; i2.value = f.b; i2.placeholder = 'calabaza, fantasma, bruja';
+                i1.addEventListener('input', function () { f.a = i1.value; marcar(); });
+                i2.addEventListener('input', function () { f.b = i2.value; marcar(); });
+                var quitar = el('button', 'cp-mini peligro', '✕'); quitar.type = 'button'; quitar.setAttribute('aria-label', 'Quitar tema');
+                quitar.addEventListener('click', function () { filas.splice(i, 1); dibujar(); marcar(); });
+                card.appendChild(l1); card.appendChild(i1); card.appendChild(l2); card.appendChild(i2); card.appendChild(quitar);
+                listaEl.appendChild(card);
+            });
+        }
+
+        var acciones = el('div', 'cp-acciones');
+        var btnAgregar = el('button', 'cp-btn', '＋ Agregar tema'); btnAgregar.type = 'button';
+        btnAgregar.addEventListener('click', function () {
+            if (filas.length >= 300) { mensaje(estadoT, 'Máximo 300 temas propios.', true); return; }
+            filas.push({ a: '', b: '' }); dibujar(); marcar();
+            var ult = listaEl.querySelector('.cp-tema:last-child input'); if (ult) ult.focus();
+        });
+        var btnG = el('button', 'cp-btn principal', 'Guardar temas'); btnG.type = 'button'; btnG.disabled = true;
+        var estadoT = el('div', 'cp-estado');
+        btnG.addEventListener('click', async function () {
+            var lista = filas.filter(function (f) { return f.a.trim() && f.b.trim(); }).map(function (f) { return [f.a.trim(), f.b.trim()]; });
+            btnG.disabled = true; btnAgregar.disabled = true; mensaje(estadoT, 'Guardando…');
+            try {
+                var r = await post({ accion: 'temasGuardar', temas: lista });
+                TB.fijarPropios(r.temas || lista, true);
+                sucioTemas = false;
+                filas = TB.propios().map(function (p) { return { a: p[0], b: p[1] }; });
+                dibujar();
+                mensaje(estadoT, '✅ Guardado. El buscador ya usa tus temas.');
+            } catch (e) { mensaje(estadoT, e.message || 'No se pudo guardar.', true); btnG.disabled = false; }
+            btnAgregar.disabled = false;
+        });
+        acciones.appendChild(btnAgregar); acciones.appendChild(btnG);
+        caja.appendChild(acciones); caja.appendChild(estadoT);
+        dibujar();
+        cuerpo.appendChild(caja);
+
+        // Trae la lista más reciente del servidor (si no hay cambios a medio escribir)
+        TB.cargarPropios().then(function () {
+            if (tabActual !== 'temas' || sucioTemas) return;
+            filas = TB.propios().map(function (p) { return { a: p[0], b: p[1] }; });
+            dibujar();
+        });
     }
 
     // ══════════ 1) Barra de etiquetas ══════════
