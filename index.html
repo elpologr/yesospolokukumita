@@ -94,7 +94,7 @@
     <!-- Fredoka: tipografía del título que el editor de imagen pone sobre la foto del producto -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=7">
-    <link rel="stylesheet" href="admin/admin-producto.css?v=18">
+    <link rel="stylesheet" href="admin/admin-producto.css?v=19">
     <link rel="stylesheet" href="admin/mesa-admin.css?v=6">
     <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
@@ -1492,6 +1492,10 @@
             <h3 id="sapTitulo">Agregar producto</h3>
             <button class="sap-btn-ver" type="button" id="btnVerProductosAdmin" aria-label="Ver mis productos (cuadrícula)" title="Ver mis productos" onclick="if (window.ConfigPagina) ConfigPagina.abrirCuadricula();">+</button>
         </div>
+        <div class="sap-header-acciones">
+            <button class="panel-nombre-btn cancelar" type="button" onclick="cerrarSubmenuAgregarProducto()">Cancelar</button>
+            <button class="panel-nombre-btn guardar" id="btnGuardarProducto" type="button" disabled onclick="guardarProductoAdmin()">Guardar</button>
+        </div>
     </div>
 
     <div class="sap-cuerpo">
@@ -1714,10 +1718,6 @@
         </div>
       </div><!-- /sap-bloque-etiquetas -->
 
-      <div class="panel-nombre-acciones">
-          <button class="panel-nombre-btn cancelar" type="button" onclick="cerrarSubmenuAgregarProducto()">Cancelar</button>
-          <button class="panel-nombre-btn guardar" id="btnGuardarProducto" type="button" disabled onclick="guardarProductoAdmin()">Guardar</button>
-      </div>
     </div>
 </div>
 

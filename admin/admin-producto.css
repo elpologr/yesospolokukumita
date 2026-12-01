@@ -126,15 +126,12 @@
         border: 0; border-radius: 0; background: transparent;
         display: grid; align-items: start; column-gap: 14px; row-gap: 12px;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
-        grid-template-areas:
-            "img datos etiq"
-            "acc acc   acc";
+        grid-template-areas: "img datos etiq";
     }
     .sap-bloque-imagenes { grid-area: img; }
     .sap-bloque-datos { grid-area: datos; }
     .sap-bloque-etiquetas { grid-area: etiq; }
     .sap-bloque-evento { grid-area: evt; }
-    #submenuAgregarProducto .sap-cuerpo > .panel-nombre-acciones { grid-area: acc; }
 
     /* Un poco más compacto */
     .sap-bloque { gap: 10px; }
@@ -385,3 +382,18 @@ body.modo-oscuro .sap-modo-emoji .sap-chip[data-rombo] { background: #3a2530; }
 body.modo-oscuro .sap-chip-flotante { background: #2a2218; color: #e0d5cc; }
 body.modo-oscuro .sap-emoji-opciones { background: #2a2218; border-color: #3a3028; }
 body.modo-oscuro .sap-emoji-opcion.sugerido { background: #3a2530; }
+
+
+/* ── Guardar / Cancelar en el encabezado, pegados a la esquina derecha ── */
+#submenuAgregarProducto .sap-header-acciones {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    display: flex; align-items: center; gap: 8px;
+}
+#submenuAgregarProducto .sap-header-acciones .panel-nombre-btn { padding: 9px 18px; font-size: 14px; }
+@media (max-width: 600px) {
+    /* En pantallas angostas el título se alinea a la izquierda para dejar sitio a los botones */
+    #submenuAgregarProducto .sap-header { justify-content: flex-start; padding-left: 56px; padding-right: 150px; }
+    #submenuAgregarProducto .sap-header h3 { font-size: 15px; }
+    #submenuAgregarProducto .sap-header-acciones { right: 8px; gap: 6px; }
+    #submenuAgregarProducto .sap-header-acciones .panel-nombre-btn { padding: 8px 10px; font-size: 13px; }
+}
