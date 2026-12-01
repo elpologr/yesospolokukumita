@@ -326,3 +326,9 @@ body.modo-oscuro .sap-ac-grupo .sap-ac-panel { background: #1f2a36; border-color
 /* En oferta / Más vendido: uno al lado del otro */
 .sap-fila-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sap-fila-toggles .sap-rect.sap-toggle { padding: 0 10px; font-size: 13px; gap: 6px; }
+
+/* ── Arrastrar imágenes: resalta la columna de imágenes mientras se arrastra un archivo encima ── */
+.sap-bloque-imagenes { border-radius: 14px; transition: outline-color .15s, background .15s; outline: 2px dashed transparent; outline-offset: 4px; }
+.sap-bloque-imagenes.sap-arrastrando { outline-color: #e8607a; background: rgba(232,96,122,0.07); }
+.sap-bloque-imagenes.sap-arrastrando .sap-agregar-imagen { border-color: #e8607a; border-style: dashed; }
+body.modo-oscuro .sap-bloque-imagenes.sap-arrastrando { background: rgba(232,96,122,0.12); }

@@ -1995,3 +1995,70 @@ function actualizarBotonesEditarTarjetas() {
     auth.onAuthStateChanged(programar);
     vigilarGrid();
 })();
+
+// ── Arrastrar imágenes desde «Mis archivos» (en vez de presionar el botón) ──
+// Soltar sobre el botón «Agregar imagen» = imagen principal (si ya había una, la reemplaza; se toma solo una foto).
+// Soltar en cualquier otra parte de la columna de imágenes: sin imagen principal → la 1ª foto es la principal y las demás quedan
+// como adicionales; con imagen principal → se agregan como fotos adicionales.
+(function engancharArrastrarImagenes() {
+    var sub = document.getElementById('submenuAgregarProducto');
+    var zona = sub && sub.querySelector('.sap-bloque-imagenes');
+    if (!zona) { setTimeout(engancharArrastrarImagenes, 300); return; }
+
+    function _hayArchivos(e) {
+        var t = e.dataTransfer && e.dataTransfer.types;
+        return !!t && Array.prototype.indexOf.call(t, 'Files') !== -1;
+    }
+    function _soloImagenes(lista) {
+        return Array.prototype.filter.call(lista || [], function (f) { return /^image\//.test(f.type); });
+    }
+    function _aInput(input, archivos) {
+        try {
+            var dt = new DataTransfer();
+            archivos.forEach(function (f) { dt.items.add(f); });
+            input.files = dt.files;
+            return true;
+        } catch (x) { return false; }
+    }
+
+    // Soltar un archivo fuera de la zona no debe abrirlo en la pestaña (se perdería el formulario)
+    ['dragover', 'drop'].forEach(function (nombre) {
+        sub.addEventListener(nombre, function (e) { if (_hayArchivos(e)) { e.preventDefault(); if (nombre === 'dragover') e.dataTransfer.dropEffect = 'none'; } });
+    });
+
+    var cuenta = 0;
+    function _marcar(on) { zona.classList.toggle('sap-arrastrando', on); }
+    zona.addEventListener('dragenter', function (e) { if (!_hayArchivos(e)) return; e.preventDefault(); cuenta++; _marcar(true); });
+    zona.addEventListener('dragover', function (e) {
+        if (!_hayArchivos(e)) return;
+        e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy';
+    });
+    zona.addEventListener('dragleave', function () { cuenta = Math.max(0, cuenta - 1); if (!cuenta) _marcar(false); });
+    zona.addEventListener('drop', async function (e) {
+        if (!_hayArchivos(e)) return;
+        e.preventDefault(); e.stopPropagation();
+        cuenta = 0; _marcar(false);
+        var archivos = _soloImagenes(e.dataTransfer.files);
+        if (!archivos.length) { mostrarToast('Suelta archivos de imagen (JPG, PNG, WEBP…).'); return; }
+        if (_procesandoFotosProducto) { mostrarToast('Espera a que termine de preparar las fotos.'); return; }
+
+        var sobreBoton = !!(e.target.closest && e.target.closest('.sap-agregar-imagen'));
+        var hayPrincipal = _hayImagenPrincipal();
+
+        if (sobreBoton || !hayPrincipal) {
+            // Flujo del botón «Agregar imagen»
+            var inp = document.getElementById('inputImagenProducto');
+            if (!inp) return;
+            var lista = hayPrincipal ? archivos.slice(0, 1) : archivos;   // reemplazar la principal = una sola foto
+            if (hayPrincipal && archivos.length > 1) mostrarToast('Se tomó solo la primera como imagen principal.');
+            if (!_aInput(inp, lista)) { mostrarToast('Tu navegador no permite arrastrar aquí; usa el botón.'); return; }
+            await previsualizarImagenProducto({ target: inp });
+        } else {
+            // Ya hay principal: las fotos se suman como adicionales
+            var ext = document.getElementById('inputImagenesExtraProducto');
+            if (!ext) return;
+            if (!_aInput(ext, archivos)) { mostrarToast('Tu navegador no permite arrastrar aquí; usa el botón.'); return; }
+            await agregarImagenesExtraProducto({ target: ext });
+        }
+    });
+})();

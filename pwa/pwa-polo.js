@@ -33,14 +33,47 @@
         caja.appendChild(p); caja.appendChild(b); fondo.appendChild(caja); document.body.appendChild(fondo);
     }
 
+    // Espera un momento a que Chrome avise «se puede instalar» (a veces llega unos segundos después de cargar la página)
+    function esperarEvento(ms) {
+        return new Promise(function (ok) {
+            if (evento) return ok(evento);
+            var t = setTimeout(function () { removeEventListener('beforeinstallprompt', alLlegar); ok(null); }, ms);
+            function alLlegar(e) { e.preventDefault(); evento = e; clearTimeout(t); removeEventListener('beforeinstallprompt', alLlegar); ok(e); }
+            addEventListener('beforeinstallprompt', alLlegar);
+        });
+    }
+
+    // Si Chrome NO ofrece instalar, casi siempre es porque el manifest o sus íconos no cargan: se deja el motivo en la consola (F12)
+    async function diagnosticar() {
+        try {
+            var l = document.querySelector('link[rel="manifest"]');
+            var r = await fetch(l.href, { cache: 'reload' });
+            if (!r.ok) { console.warn('[Instalar app] No carga el manifest (' + r.status + '):', l.href); return; }
+            var m = await r.json();
+            (m.icons || []).forEach(function (ic) {
+                var u = new URL(ic.src, l.href).href;
+                fetch(u, { cache: 'reload' }).then(function (x) {
+                    if (!x.ok) console.warn('[Instalar app] Falta el ícono (' + x.status + '):', u);
+                }).catch(function () { console.warn('[Instalar app] No se pudo cargar el ícono:', u); });
+            });
+        } catch (x) { console.warn('[Instalar app] No se pudo revisar el manifest:', x); }
+    }
+
     async function instalar() {
-        if (evento) { var e = evento; evento = null; e.prompt(); try { await e.userChoice; } catch (x) { } return; }
+        // Lo normal: se abre directamente el cuadro de instalación del navegador (Instalar / Cancelar)
+        var e = evento || await esperarEvento(1500);
+        if (e) {
+            evento = null;
+            try { await e.prompt(); await e.userChoice; } catch (x) { }
+            return;
+        }
+        diagnosticar();
         var ua = navigator.userAgent || '';
         var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         var otraApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Messenger/i.test(ua);
         ayuda(ios ? 'En iPhone/iPad: abre esta página en Safari, toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».'
             : otraApp ? 'Estás en el navegador interno de otra app (WhatsApp, Facebook, Instagram…) y ahí no se puede instalar. Toca ⋮ y elige «Abrir en Chrome».'
-            : 'Abre el menú de Chrome (⋮) y elige «Instalar aplicación» o «Agregar a la pantalla de inicio». Si no aparece, revisa que no estés en modo incógnito y que Chrome esté actualizado.');
+            : 'Tu navegador todavía no ofrece instalar la app en este momento. Recarga la página y vuelve a tocar «Instalar app». Si ya la instalaste antes, ábrela desde tu pantalla de inicio.');
     }
 
     function montarBoton() {
