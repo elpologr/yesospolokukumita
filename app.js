@@ -382,6 +382,61 @@ function _validarEncabezadosCSV(filaEncabezados) {
     }
 }
 
+// ── Texto sobre la imagen: tamaño automático, botón 👁️ del administrador y clase «es-admin-polo» ──
+// Procura que el texto quede en UNA sola línea: parte de un tamaño proporcional a la tarjeta y, si no cabe, lo achica poco a poco.
+function _ajustarTextoCard(el) {
+    var cont = el.parentNode;
+    var ancho = cont ? cont.clientWidth : 0;
+    if (!ancho) return;
+    var base = Math.max(12, Math.min(24, ancho * 0.075)), minimo = base * 0.7;
+    el.style.whiteSpace = '';
+    el.style.fontSize = base + 'px';
+    var tam = base;
+    while (el.scrollWidth > el.clientWidth + 0.5 && tam > minimo) { tam -= 0.5; el.style.fontSize = tam + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 0.5) el.style.whiteSpace = 'normal';
+}
+var _roTextoCard = (typeof ResizeObserver === 'function') ? new ResizeObserver(function (entradas) {
+    entradas.forEach(function (en) { var t = en.target.querySelector('.texto-sobre-imagen'); if (t) _ajustarTextoCard(t); });
+}) : null;
+
+function _pintarBtnTextoCard(b, visible) {
+    b.textContent = visible ? '👁️' : '🚫';
+    b.title = visible ? 'Ocultar el texto sobre la imagen' : 'Mostrar el texto sobre la imagen';
+    b.setAttribute('aria-label', b.title);
+}
+
+var _alternandoTextoImagen = false;
+async function _alternarTextoImagenCard(card) {
+    if (_alternandoTextoImagen) return;
+    var user = (typeof auth !== 'undefined') ? auth.currentUser : null;
+    if (!esCorreoAdmin(user)) return;
+    var fila = card.getAttribute('data-sheet-row') || '';
+    var nombre = card.getAttribute('data-nombre') || '';
+    if (!fila) return;
+    if (typeof _postAppsScript !== 'function' || !CONFIG.APPS_SCRIPT_URL) { mostrarToast('Falta configurar APPS_SCRIPT_URL en config.js.'); return; }
+    var nuevo = card.getAttribute('data-mostrar-texto-imagen') === '0';   // true = pasará a verse
+    _alternandoTextoImagen = true;
+    var botones = document.querySelectorAll('.btn-texto-card');
+    botones.forEach(function (b) { b.disabled = true; });
+    try {
+        var idToken = await user.getIdToken();
+        var r = await _postAppsScript({ idToken: idToken, accion: 'textoimagen', fila: fila, nombreOriginal: nombre, mostrar: nuevo ? 'si' : 'no' });
+        if (!r.ok) throw new Error(r.error || 'Error del servidor');
+        card.setAttribute('data-mostrar-texto-imagen', nuevo ? '1' : '0');
+        var t = card.querySelector('.texto-sobre-imagen');
+        if (t) { t.classList.toggle('texto-sobre-imagen-oculto', !nuevo); _ajustarTextoCard(t); }
+        var b = card.querySelector('.btn-texto-card');
+        if (b) _pintarBtnTextoCard(b, nuevo);
+        if (typeof _limpiarCacheCatalogo === 'function') _limpiarCacheCatalogo();
+        mostrarToast(nuevo ? '👁️ Texto visible en el catálogo' : '🚫 Texto oculto en el catálogo');
+    } catch (err) {
+        console.error('Error alternando el texto sobre la imagen:', err);
+        mostrarToast('❌ ' + (err.message || 'No se pudo guardar el cambio'));
+    } finally {
+        _alternandoTextoImagen = false;
+        botones.forEach(function (b) { b.disabled = false; });
+    }
+}
 // ── Convierte filas CSV en objetos de producto ──
 // Un producto solo se genera si la columna E (Imagenes imgbb) tiene contenido.
 // Si la fila solo tiene nombre/precio pero no imagen, se ignora (no aparece en la web).
@@ -456,6 +511,9 @@ function csvAProductos(filas) {
             eventos:      get(12)
                             ? get(12).replace(/^"+|"+$/g, '').split(/[|,]/).map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean).join(' ')
                             : '',
+            // Columnas N y O: texto sobre la imagen (aparte de la foto) y si se muestra ("no" = oculto)
+            textoImagen:  get(13).replace(/^"+|"+$/g, '').trim(),
+            mostrarTextoImagen: get(14).trim().toLowerCase() !== 'no',
             etiquetas:    tiposArray,
             aditivos:     [],
             oferta:       enOferta,
@@ -530,6 +588,8 @@ function renderizarCatalogoEnGrid(gridId, productos) {
         card.setAttribute('data-tipos',           (p.tipos || [p.tipo || 'arreglo']).join('|'));
         card.setAttribute('data-subtags',         p.subtags || '');
         card.setAttribute('data-nombre',          p.nombre);
+        card.setAttribute('data-texto-imagen',    p.textoImagen || '');
+        card.setAttribute('data-mostrar-texto-imagen', p.mostrarTextoImagen === false ? '0' : '1');
         card.setAttribute('data-imagenes',        JSON.stringify(p.imagenes || []));
         card.setAttribute('data-descripcion',     p.descripcion || '');
         card.setAttribute('data-alto',             p.alto || '');
@@ -561,6 +621,28 @@ function renderizarCatalogoEnGrid(gridId, productos) {
         };
         imgContenedor.appendChild(img);
         card.appendChild(imgContenedor);
+
+        // ── Texto sobre la imagen (arriba al centro; aparte del nombre y de la foto) ──
+        // Si el administrador lo ocultó, el elemento existe pero no se ve (solo el administrador lo ve atenuado para poder reactivarlo).
+        if (p.textoImagen) {
+            var txtImg = document.createElement('div');
+            txtImg.className = 'texto-sobre-imagen' + (p.mostrarTextoImagen === false ? ' texto-sobre-imagen-oculto' : '');
+            txtImg.textContent = p.textoImagen;
+            imgContenedor.appendChild(txtImg);
+            if (_roTextoCard) _roTextoCard.observe(imgContenedor);
+            if (!p._origenExterno) {
+                // Botón 👁️ / 🚫 del administrador (solo se ve con sesión de administrador)
+                var btnTxt = document.createElement('button');
+                btnTxt.type = 'button';
+                btnTxt.className = 'btn-texto-card';
+                _pintarBtnTextoCard(btnTxt, p.mostrarTextoImagen !== false);
+                btnTxt.addEventListener('click', function (e) {
+                    e.stopPropagation(); e.preventDefault();
+                    _alternarTextoImagenCard(card);
+                });
+                imgContenedor.appendChild(btnTxt);
+            }
+        }
 
         // ── Botón favorito (corazón) ──
         var btnLike = document.createElement('button');
@@ -3380,6 +3462,8 @@ const firebaseConfig = CONFIG.FIREBASE;
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
+// Texto sobre la imagen: los botones 👁️ y el texto atenuado solo se ven con sesión de administrador (el servidor vuelve a verificar al guardar)
+auth.onAuthStateChanged(function (user) { document.body.classList.toggle('es-admin-polo', esCorreoAdmin(user)); });
 const providerGoogle = new firebase.auth.GoogleAuthProvider();
 
 // ─── TOAST ───

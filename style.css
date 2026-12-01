@@ -3603,3 +3603,22 @@ body.busqueda-global-activa #bloqueFiltroPrecioTodos { opacity: 0.4; pointer-eve
     color: #a89a8a;
     margin: 10px 0 0;
 }
+
+/* ===== TEXTO SOBRE LA IMAGEN (arriba al centro de la tarjeta; aparte de la foto) ===== */
+.texto-sobre-imagen {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3;
+    max-width: calc(100% - 110px); box-sizing: border-box; text-align: center; white-space: nowrap;
+    font-family: Fredoka, "Baloo 2", sans-serif; font-weight: 700; line-height: 1.15; color: #fff;
+    -webkit-text-stroke: 0.14em #111; paint-order: stroke fill; pointer-events: none; user-select: none;
+}
+.texto-sobre-imagen.texto-sobre-imagen-oculto { display: none; }
+/* El administrador sí ve el texto oculto, atenuado, para poder volver a activarlo */
+body.es-admin-polo .texto-sobre-imagen.texto-sobre-imagen-oculto { display: block; opacity: 0.4; }
+.btn-texto-card {
+    display: none; position: absolute; top: 6px; right: 6px; z-index: 11;
+    width: 34px; height: 34px; padding: 0; border: none; border-radius: 50%;
+    align-items: center; justify-content: center; font-size: 18px; line-height: 1; cursor: pointer;
+    background: rgba(255,255,255,0.92); box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+body.es-admin-polo .btn-texto-card { display: flex; }
+.btn-texto-card:disabled { opacity: 0.5; cursor: wait; }

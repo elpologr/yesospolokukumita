@@ -93,8 +93,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
     <!-- Fredoka: tipografía del título que el editor de imagen pone sobre la foto del producto -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=6">
-    <link rel="stylesheet" href="admin/admin-producto.css?v=14">
+    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="admin/admin-producto.css?v=15">
     <link rel="stylesheet" href="admin/mesa-admin.css?v=6">
     <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
@@ -1529,15 +1529,10 @@
         <div id="editorImagenProducto" style="display:none;">
             <figure class="sap-previa-img">
                 <canvas id="canvasImagenProducto" width="1024" height="1024"></canvas>
+                <div class="sap-texto-preview" id="sapTextoPreview" hidden></div>
                 <figcaption>🔵 Yesos Polo (fondo azul) — esta es la imagen principal que se sube</figcaption>
             </figure>
             <div id="estadoEditorImagen" class="sap-estado"></div>
-            <label class="panel-nombre-label" for="inputTituloImagen">Título en la imagen</label>
-            <div class="sap-fila-titulo">
-                <input id="inputTituloImagen" class="panel-nombre-input" type="text" maxlength="60" placeholder="¡ Porta Flores de Yeso !" enterkeyhint="done">
-                <button class="panel-nombre-btn guardar" id="btnAplicarTitulo" type="button">✔ Aplicar</button>
-            </div>
-            <p class="sap-nota">Escribe el título y presiona Enter o "Aplicar" para verlo en la imagen.</p>
             <label class="panel-nombre-label" for="rangoTamImagen">Tamaño de la pieza</label>
             <input type="range" id="rangoTamImagen" min="40" max="140" value="100">
             <label class="panel-nombre-label" for="rangoXImagen">Mover izquierda / derecha</label>
@@ -1555,6 +1550,12 @@
       <div class="sap-bloque sap-bloque-datos">
         <label class="panel-nombre-label" for="inputNombreProducto">Nombre *</label>
         <input id="inputNombreProducto" class="panel-nombre-input" type="text" maxlength="80" placeholder="Ej. Maceta de Flor" oninput="validarFormularioProducto()">
+
+        <!-- Texto sobre la imagen: va APARTE de la foto (columnas N y O de la hoja) y se puede mostrar u ocultar cuando quieras -->
+        <label class="panel-nombre-label" for="inputTextoImagenProducto">Texto sobre la imagen</label>
+        <input id="inputTextoImagenProducto" class="panel-nombre-input" type="text" maxlength="60" autocomplete="off" placeholder="Opcional, ej. ¡ Nuevo !" oninput="actualizarTextoSobreImagenProducto()">
+        <button type="button" class="sap-rect sap-toggle activo" id="btnMostrarTextoImagenProducto" aria-pressed="true" onclick="alternarToggleProducto(this); actualizarTextoSobreImagenProducto()"><span>👁️ Mostrar texto en el catálogo</span><span class="sap-toggle-estado">Sí</span></button>
+        <p class="sap-nota">Va arriba al centro de la imagen en el catálogo (no es el nombre). Es independiente de la foto: puedes ocultarlo o mostrarlo cuando quieras.</p>
 
         <div class="sap-dos-col">
             <div>
@@ -2034,9 +2035,9 @@
     <!-- JavaScript externo -->
     <script src="config.js?v=12"></script>
     <script src="temas-busqueda.js?v=2"></script>
-    <script src="app.js?v=10"></script>
+    <script src="app.js?v=11"></script>
 <script src="etiquetas-barra.js?v=3"></script>
-    <script src="admin/admin-producto.js?v=16"></script>
+    <script src="admin/admin-producto.js?v=17"></script>
     <script src="admin/mesa-admin.js?v=15"></script>
     <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>
