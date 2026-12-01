@@ -332,3 +332,16 @@ body.modo-oscuro .sap-ac-grupo .sap-ac-panel { background: #1f2a36; border-color
 .sap-bloque-imagenes.sap-arrastrando { outline-color: #e8607a; background: rgba(232,96,122,0.07); }
 .sap-bloque-imagenes.sap-arrastrando .sap-agregar-imagen { border-color: #e8607a; border-style: dashed; }
 body.modo-oscuro .sap-bloque-imagenes.sap-arrastrando { background: rgba(232,96,122,0.12); }
+
+
+/* ── Vista previa con el texto encima (igual que en Velas: arriba al centro, letras blancas con contorno negro) ── */
+.sap-previa-caja { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: #f3ede7; container-type: inline-size; }
+.sap-previa-caja > img { width: 100%; height: 100%; max-height: none; object-fit: cover; display: block; border-radius: 0; }
+.sap-previa-caja > canvas { width: 100%; height: 100%; display: block; border-radius: 0; }
+.sap-texto-preview {
+    position: absolute; top: 3%; left: 10%; right: 10%; padding: 0.1em 0.2em; white-space: nowrap;
+    color: #fff; font-size: 8px; font-weight: 700; line-height: 1.25; text-align: center; word-break: break-word;
+    text-shadow: -0.06em -0.06em 0 #000, 0.06em -0.06em 0 #000, -0.06em 0.06em 0 #000, 0.06em 0.06em 0 #000, 0 -0.06em 0 #000, 0 0.06em 0 #000, -0.06em 0 0 #000, 0.06em 0 0 #000;
+    pointer-events: none; display: none;
+}
+.sap-texto-preview.sap-texto-apagado { opacity: 0.4; }

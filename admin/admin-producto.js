@@ -290,6 +290,109 @@ function _toggleProductoActivo(id) {
     return !!(b && b.classList.contains('activo'));
 }
 
+// ── Texto sobre la imagen (columnas N y O de la hoja): igual que en Velas ──
+// El campo siempre arranca con «¡  !» (dos espacios en medio) y el cursor entre ellos. Si se deja así, cuenta como «sin texto».
+var _TEXTO_IMG_PLANTILLA = '\u00A1  !';
+var _TEXTO_IMG_ESCALA = 0.07;            // tamaño de la letra de la vista previa = 7 % del lado del recuadro
+var _fotoOriginalProducto = null;        // la foto elegida, tal cual (para volver a ella si se prueba «Quitar fondo»)
+
+function _normalizarTextoImagen(t) {
+    t = String(t || '').replace(/[\r\n\t]+/g, ' ').trim();
+    return (t.replace(/\s+/g, '') === '\u00A1!') ? '' : t;
+}
+function _textoSobreImagenProducto() {
+    var el = document.getElementById('inputTextoImagenProducto');
+    return _normalizarTextoImagen(el && el.value);
+}
+function _restablecerTextoImagenProducto() {
+    var el = document.getElementById('inputTextoImagenProducto');
+    if (el) el.value = _TEXTO_IMG_PLANTILLA;
+    var b = document.getElementById('btnMostrarTextoImagenProducto');
+    if (b && !b.classList.contains('activo')) alternarToggleProducto(b);
+    actualizarTextoSobreImagenProducto();
+}
+// Una sola línea: parte del tamaño base y lo achica poco a poco si no cabe
+function _ajustarTextoPreviaProducto(el, base) {
+    el.style.whiteSpace = '';
+    el.style.fontSize = base + 'px';
+    if (!el.clientWidth) return;
+    var tam = base, min = base * 0.6;
+    while (el.scrollWidth > el.clientWidth + 0.5 && tam > min) { tam -= 0.5; el.style.fontSize = tam + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 0.5) el.style.whiteSpace = 'normal';
+}
+function actualizarTextoSobreImagenProducto() {
+    var t = _textoSobreImagenProducto();
+    var mostrar = _toggleProductoActivo('btnMostrarTextoImagenProducto');
+    ['sapTextoPreviaSimple', 'sapTextoPreview'].forEach(function (id) {
+        var el = document.getElementById(id); if (!el) return;
+        var caja = el.parentNode;
+        el.textContent = t;
+        el.classList.toggle('sap-texto-apagado', !mostrar);
+        el.style.display = t ? 'block' : 'none';
+        var lado = caja ? caja.clientWidth : 0;
+        if (lado && t) _ajustarTextoPreviaProducto(el, lado * _TEXTO_IMG_ESCALA);
+    });
+}
+window.actualizarTextoSobreImagenProducto = actualizarTextoSobreImagenProducto;
+
+// Muestra la vista previa simple (foto tal cual) y el botón opcional solo cuando corresponde
+function _sincronizarPreviaProducto() {
+    var pf = document.getElementById('previewImagenProducto');
+    var ed = document.getElementById('editorImagenProducto');
+    var caja = document.getElementById('sapPreviaCaja');
+    var btn = document.getElementById('btnQuitarFondoOpcional');
+    var hayPrev = !!(pf && pf.style.display !== 'none' && pf.getAttribute('src'));
+    var editorAbierto = !!(ed && ed.style.display !== 'none');
+    if (caja) caja.style.display = (hayPrev && !editorAbierto) ? '' : 'none';
+    if (btn) btn.style.display = (hayPrev && !editorAbierto && _fotoOriginalProducto) ? '' : 'none';
+    actualizarTextoSobreImagenProducto();
+}
+(function _vigilarPreviaProducto() {
+    function conectar() {
+        var pf = document.getElementById('previewImagenProducto'), ed = document.getElementById('editorImagenProducto');
+        if (!pf || typeof MutationObserver !== 'function') return;
+        var mo = new MutationObserver(_sincronizarPreviaProducto);
+        mo.observe(pf, { attributes: true, attributeFilter: ['style', 'src'] });
+        if (ed) mo.observe(ed, { attributes: true, attributeFilter: ['style'] });
+        var t = document.getElementById('inputTextoImagenProducto');
+        if (t) {
+            if (!t.value) t.value = _TEXTO_IMG_PLANTILLA;
+            function alCentro() { if (t.value === _TEXTO_IMG_PLANTILLA) { try { t.setSelectionRange(2, 2); } catch (e) {} } }
+            t.addEventListener('focus', function () { setTimeout(alCentro, 0); });
+            t.addEventListener('click', alCentro);
+        }
+        window.addEventListener('resize', actualizarTextoSobreImagenProducto);
+        document.addEventListener('editorImagenCambio', actualizarTextoSobreImagenProducto);
+        actualizarTextoSobreImagenProducto();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', conectar); else conectar();
+})();
+
+// Botón opcional: solo si el administrador lo pide se quita el fondo y se arma la imagen sobre el fondo azul de Polo
+function usarEditorFondoProducto() {
+    if (!_fotoOriginalProducto || !window.editorImagenProducto) return;
+    _imagenProductoSeleccionada = null;
+    window.editorImagenProducto.cargarFoto(_fotoOriginalProducto).catch(function () {
+        _imagenProductoSeleccionada = _fotoOriginalProducto;
+        _estadoImagen('No se pudo preparar el editor. Se conserva la foto original.', true);
+        validarFormularioProducto();
+    });
+    _estadoImagen('✂️ Quitando el fondo… puedes volver a la foto original cuando quieras.');
+}
+// Vuelve a la foto tal cual la elegiste
+function usarFotoOriginalProducto() {
+    if (!_fotoOriginalProducto) return;
+    if (window.editorImagenProducto) window.editorImagenProducto.reset();
+    _imagenProductoSeleccionada = _fotoOriginalProducto;
+    var pf = document.getElementById('previewImagenProducto');
+    if (pf) { pf.src = _fotoOriginalProducto; pf.style.display = 'block'; }
+    _estadoImagen('✔ Imagen lista tal cual. Se subirá a imgbb al guardar.');
+    _sincronizarPreviaProducto();
+    validarFormularioProducto();
+}
+window.usarEditorFondoProducto = usarEditorFondoProducto;
+window.usarFotoOriginalProducto = usarFotoOriginalProducto;
+
 // Botones − / + de la existencia (columna J)
 function ajustarExistenciaProducto(delta) {
     var el = document.getElementById('inputExistenciaProducto');
@@ -327,8 +430,10 @@ function limpiarFormularioProducto() {
         if (el) el.value = '';
     });
     _imagenProductoSeleccionada = null;
+    _fotoOriginalProducto = null;
     _principalElegida = false;
     if (window.editorImagenProducto) window.editorImagenProducto.reset();
+    _restablecerTextoImagenProducto();
     _subEtiquetasProducto = [];
     _renderSubEtiquetas();
     _imagenesExtraProducto = [];
@@ -669,24 +774,14 @@ async function previsualizarImagenProducto(event) {
         // La foto reemplaza cualquier link pegado (para no subir las dos)
         _limpiarUrlImagen();
         _principalElegida = true;
-        if (window.editorImagenProducto) {
-            // editor-imagen.js quita el fondo y arma la imagen final con el fondo azul; cuando termina de
-            // dibujar deja el resultado en _imagenProductoSeleccionada y avisa con 'editorImagenCambio'
-            _imagenProductoSeleccionada = null;
-            window.editorImagenProducto.cargarFoto(r.full).catch(function () {
-                _principalElegida = false;
-                _estadoImagen('No se pudo preparar esa imagen. Prueba con otra.', true);
-                _renderExtrasProducto();
-                validarFormularioProducto();
-            });
-            _estadoImagen('✔ Foto cargada. Ajusta la imagen en el editor de abajo; se subirá a imgbb al guardar.');
-        } else {
-            // Sin editor (no cargó editor-imagen.js): se usa la foto tal cual
-            _imagenProductoSeleccionada = r.full;
-            var pf = document.getElementById('previewImagenProducto');
-            if (pf) { pf.src = r.full; pf.style.display = 'block'; }
-            _estadoImagen('✔ Imagen lista. Se subirá a imgbb al guardar.');
-        }
+        // Nada se ejecuta solo: la foto se usa tal cual. Quitar el fondo es opcional (botón «✂️ Quitar fondo»).
+        if (window.editorImagenProducto) window.editorImagenProducto.reset();
+        _fotoOriginalProducto = r.full;
+        _imagenProductoSeleccionada = r.full;
+        var pf = document.getElementById('previewImagenProducto');
+        if (pf) { pf.src = r.full; pf.style.display = 'block'; }
+        _estadoImagen('✔ Imagen lista tal cual. Se subirá a imgbb al guardar. Si quieres, puedes quitar el fondo con el botón de abajo.');
+        _sincronizarPreviaProducto();
     } catch (e) {
         _estadoImagen('No se pudo leer esa imagen. Prueba con otra.', true);
         _procesandoFotosProducto = false;
@@ -860,6 +955,7 @@ function alCambiarUrlImagen() {
     if (_principalElegida || _imagenProductoSeleccionada) {
         if (window.editorImagenProducto) window.editorImagenProducto.reset();
         _imagenProductoSeleccionada = null;
+        _fotoOriginalProducto = null;
         _principalElegida = false;
         var pf = document.getElementById('previewImagenProducto');
         if (pf) { pf.style.display = 'none'; pf.removeAttribute('src'); }
@@ -1031,6 +1127,8 @@ async function guardarProductoAdmin() {
         var resultado = await _postAppsScript({
             idToken: idToken,
             accion: 'agregar',
+            textoImagen: _textoSobreImagenProducto(),
+            mostrarTextoImagen: _toggleProductoActivo('btnMostrarTextoImagenProducto'),
             nombre: nombre,
             precioOriginal: precioOriginal,
             precioBazar: precioBazar,
@@ -1319,6 +1417,10 @@ function abrirSubmenuEditarProducto() {
     poner('inputAltoProducto', med.alto);
     poner('inputAnchoProducto', med.ancho);
     poner('inputVideoProducto', _atributoCard(card, 'data-video'));
+    poner('inputTextoImagenProducto', _atributoCard(card, 'data-texto-imagen') || _TEXTO_IMG_PLANTILLA);
+    var _bTxt = document.getElementById('btnMostrarTextoImagenProducto');
+    if (_bTxt && _bTxt.classList.contains('activo') === (_atributoCard(card, 'data-mostrar-texto-imagen') === '0')) alternarToggleProducto(_bTxt);
+    actualizarTextoSobreImagenProducto();
     var ex = parseInt(_atributoCard(card, 'data-existencia'), 10);
     poner('inputExistenciaProducto', (isFinite(ex) && ex > 0) ? String(ex) : '');
 
@@ -1416,6 +1518,8 @@ async function _guardarEdicionProducto(user, v) {
         var resultado = await _postAppsScript({
             idToken: idToken,
             accion: 'editar',
+            textoImagen: _textoSobreImagenProducto(),
+            mostrarTextoImagen: _toggleProductoActivo('btnMostrarTextoImagenProducto'),
             fila: edicion.fila,
             nombreOriginal: edicion.nombre, // el servidor comprueba que la fila siga siendo este producto
             nombre: v.nombre,

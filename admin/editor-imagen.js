@@ -292,7 +292,7 @@
         try { S.fondo = S.fondo || await cargarImg(FONDO_SRC); } catch (e) { S.fondo = null; }
         S.producto = await cargarImg(dataUrl);
         redibujar();
-        quitarFondo(); // automático
+        quitarFondo(); // solo se llega aquí cuando el administrador presiona «Quitar fondo» (nada se ejecuta solo al elegir la foto)
     }
 
     function reset() {

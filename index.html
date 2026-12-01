@@ -94,7 +94,7 @@
     <!-- Fredoka: tipografía del título que el editor de imagen pone sobre la foto del producto -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=7">
-    <link rel="stylesheet" href="admin/admin-producto.css?v=15">
+    <link rel="stylesheet" href="admin/admin-producto.css?v=16">
     <link rel="stylesheet" href="admin/mesa-admin.css?v=6">
     <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
@@ -1508,7 +1508,12 @@
             <span><strong id="sapBtnImagenTitulo">Agregar imagen</strong><small id="sapBtnImagenSub">Se reduce y se sube a ImgBB al guardar</small></span>
         </button>
         <input type="file" id="inputImagenProducto" accept="image/*" style="display:none" onchange="previsualizarImagenProducto(event)">
-        <img id="previewImagenProducto" src="" alt="Vista previa" style="display:none;">
+        <!-- Vista previa de la foto tal cual (sin cambios automáticos) con el texto encima, como se verá en el catálogo -->
+        <div class="sap-previa-caja" id="sapPreviaCaja" style="display:none;">
+            <img id="previewImagenProducto" src="" alt="Vista previa" style="display:none;">
+            <div class="sap-texto-preview" id="sapTextoPreviaSimple"></div>
+        </div>
+        <button class="panel-nombre-btn cancelar" id="btnQuitarFondoOpcional" type="button" style="display:none;" onclick="usarEditorFondoProducto()">✂️ Quitar fondo y poner el fondo azul de Polo (opcional)</button>
         <div class="sap-estado" id="sapImagenEstado"></div>
 
         <div id="sapExtrasBloque">
@@ -1529,8 +1534,10 @@
         <!-- Editor de imagen (editor-imagen.js): quita el fondo y arma la imagen final sobre el fondo azul de Polo -->
         <div id="editorImagenProducto" style="display:none;">
             <figure class="sap-previa-img">
-                <canvas id="canvasImagenProducto" width="1024" height="1024"></canvas>
-                <div class="sap-texto-preview" id="sapTextoPreview" hidden></div>
+                <div class="sap-previa-caja">
+                    <canvas id="canvasImagenProducto" width="1024" height="1024"></canvas>
+                    <div class="sap-texto-preview" id="sapTextoPreview"></div>
+                </div>
                 <figcaption>🔵 Yesos Polo (fondo azul) — esta es la imagen principal que se sube</figcaption>
             </figure>
             <div id="estadoEditorImagen" class="sap-estado"></div>
@@ -1542,7 +1549,8 @@
             <input type="range" id="rangoYImagen" min="-300" max="300" value="0">
             <button class="panel-nombre-btn guardar" id="btnDescargarImagen" type="button">⬇️ Descargar imagen</button>
             <button class="panel-nombre-btn cancelar" id="btnQuitarFondo" type="button">✂️ Volver a quitar el fondo</button>
-            <p class="sap-nota">El título arranca con el nombre del producto. La imagen se arma sola al elegir la foto.</p>
+            <button class="panel-nombre-btn cancelar" id="btnFotoOriginal" type="button" onclick="usarFotoOriginalProducto()">↩️ Usar la foto original (sin cambios)</button>
+            <p class="sap-nota">Este editor solo se usa si tú presionas «Quitar fondo». Si no lo quieres, usa la foto original.</p>
         </div>
 
       </div><!-- /sap-bloque-imagenes -->
@@ -2038,13 +2046,13 @@
     <script src="temas-busqueda.js?v=2"></script>
     <script src="app.js?v=12"></script>
 <script src="etiquetas-barra.js?v=3"></script>
-    <script src="admin/admin-producto.js?v=17"></script>
+    <script src="admin/admin-producto.js?v=18"></script>
     <script src="admin/mesa-admin.js?v=15"></script>
     <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>
-    <script src="admin/editor-imagen.js?v=1"></script>
+    <script src="admin/editor-imagen.js?v=2"></script>
     <script src="admin/config-pagina.js?v=3"></script>
-<script src="pwa/pwa-polo.js?v=2"></script>
+<script src="pwa/pwa-polo.js?v=3"></script>
 
     <!-- ── AUTO-FIX MÓVIL: detecta y elimina cualquier elemento que desborde el viewport ── -->
     <script>
