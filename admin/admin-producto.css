@@ -349,3 +349,39 @@ body.modo-oscuro .sap-bloque-imagenes.sap-arrastrando { background: rgba(232,96,
 /* ── ★ de las fotos adicionales: esquina inferior derecha, pasa la foto a imagen principal ── */
 .sap-extra .sap-extra-estrella { top: auto; bottom: 2px; right: 2px; background: #c9972b; color: #fff; font-size: 13px; }
 .sap-extra .sap-extra-estrella:hover { background: #a87a1c; }
+
+
+/* ── Emojis editables y etiquetas arrastrables ── */
+.sap-fila-editar-emojis { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sap-fila-editar-emojis .sap-nota { margin: 0; flex: 1 1 140px; }
+.sap-btn-editar-emojis {
+    padding: 7px 12px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+    color: #3b5b78; background: rgba(255,255,255,0.55); border: 1.5px dashed #8fb6dc; border-radius: 10px;
+}
+.sap-btn-editar-emojis[aria-pressed="true"] { background: #e8607a; border: 1.5px solid #e8607a; color: #fff; }
+.sap-chips .sap-chip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.sap-modo-emoji .sap-chip { outline: 2px dashed #8fb6dc; outline-offset: -4px; }
+.sap-modo-emoji .sap-chip[data-rombo] { outline-color: #e8607a; background: #fff1f4; }
+.sap-chip-hueco { opacity: 0.35; }
+.sap-chip-flotante {
+    position: fixed !important; z-index: 40; margin: 0; pointer-events: none; box-sizing: border-box;
+    background: #fff; border: 1.5px solid #e8607a !important; border-radius: 10px; box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+    transform: scale(1.06); opacity: 0.96;
+}
+.sap-chip-flotante.activo { background: #e8607a; }
+.sap-arrastrando .sap-chip { cursor: grabbing; }
+.sap-emoji-opciones {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px;
+    max-height: 220px; overflow-y: auto; padding: 4px; border: 1px solid #e8dfd6; border-radius: 10px; background: #fff;
+}
+.sap-emoji-opcion {
+    font-size: 22px; line-height: 1; padding: 6px 0; cursor: pointer; background: transparent;
+    border: 1.5px solid transparent; border-radius: 8px; font-family: inherit;
+}
+.sap-emoji-opcion.sugerido { border-color: #f1a7b5; background: #fff1f4; }
+.sap-emoji-opcion.elegido { border-color: #e8607a; background: #ffe3e9; }
+body.modo-oscuro .sap-btn-editar-emojis { color: #cfe3f7; background: rgba(0,0,0,0.2); border-color: #34506b; }
+body.modo-oscuro .sap-modo-emoji .sap-chip[data-rombo] { background: #3a2530; }
+body.modo-oscuro .sap-chip-flotante { background: #2a2218; color: #e0d5cc; }
+body.modo-oscuro .sap-emoji-opciones { background: #2a2218; border-color: #3a3028; }
+body.modo-oscuro .sap-emoji-opcion.sugerido { background: #3a2530; }

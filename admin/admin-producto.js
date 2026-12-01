@@ -55,6 +55,7 @@ function actualizarBotonAgregarProducto() {
     if (btn) btn.style.display = admin ? 'flex' : 'none';
     if (!admin) cerrarSubmenuAgregarProducto();
     if (admin && typeof _cargarEtiquetasPersonalizadas === 'function') _cargarEtiquetasPersonalizadas();
+    if (admin && typeof _cargarAjustesEtiquetas === 'function') _cargarAjustesEtiquetas();
 }
 
 (function engancharAuthAgregarProducto() {
@@ -1806,7 +1807,7 @@ async function confirmarMoverProducto() {
 var _TIPOS_ETIQUETA_NUEVA = {
     principal: { gridId: 'chipsEtiquetaPrincipal', alternar: alternarEtiquetaPrincipal, titulo: 'Nueva etiqueta principal', emojiBase: '🏷️', ejemplo: 'Ej. Recuerdos' },
     evento:    { gridId: 'chipsEtiquetaEvento',    alternar: alternarEtiquetaEvento,    titulo: 'Nuevo evento',             emojiBase: '🎉', ejemplo: 'Ej. Día de la secretaria' },
-    forma:     { gridId: 'chipsEtiquetaForma',     alternar: alternarEtiquetaForma,     titulo: 'Nueva forma',              emojiBase: '🔷', ejemplo: 'Ej. Portarretratos' }
+    forma:     { gridId: 'chipsEtiquetaForma',     alternar: alternarEtiquetaForma,     titulo: 'Nueva forma',              emojiBase: '✨', ejemplo: 'Ej. Portarretratos' }
 };
 
 // Palabras clave → emoji. Se usa el primero que coincida (por eso lo más específico va antes).
@@ -1948,6 +1949,7 @@ function _dibujarEtiquetasPersonalizadas() {
             grid.appendChild(b);
         });
     });
+    if (typeof _aplicarAjustesEtiquetas === 'function') _aplicarAjustesEtiquetas();
 }
 
 // Pide al servidor la lista completa (solo administradores) y la dibuja
@@ -2250,3 +2252,424 @@ function actualizarBotonesEditarTarjetas() {
         }
     });
 })();
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Emojis editables y orden libre de las etiquetas (solo administradores)
+// · "✏️ Editar emojis" (arriba de cada zona): al activarlo, tocar una etiqueta abre un cuadro para cambiarle el emoji.
+// · Mantener presionada una etiqueta (≈0.4 s) y arrastrarla la mueve; al soltarla queda ahí para siempre.
+// Todo se guarda en el celular/PC al instante y se sincroniza con el Apps Script (CodePolo.gs, acciones
+// "etiquetasAjustesLeer" / "etiquetasAjustesGuardar") para verse igual en todos los dispositivos.
+// ══════════════════════════════════════════════════════════════════════════════
+var _CLAVE_AJUSTES_ETIQUETAS = 'polo_ajustes_etiquetas_v1';
+var _GRIDS_ETIQUETAS = ['chipsEtiquetaPrincipal', 'chipsEtiquetaForma', 'chipsTemaPrincipal', 'chipsTemaForma', 'chipsEtiquetaEvento'];
+var _ajustesEtiquetas = { emojis: {}, orden: {} };   // emojis: { "gridId|valor": "🌿" }  ·  orden: { gridId: [valores en orden] }
+var _ajustesEtiquetasCargados = false, _cargandoAjustesEtiquetas = false;
+var _guardadoAjustesTimer = null, _avisoAjustesLocalMostrado = false;
+var _arrastreEtiqueta = null;       // estado mientras se arrastra una etiqueta
+var _ultimoArrastreEtiqueta = 0;    // para ignorar el "clic" que el navegador dispara al soltar
+var _chipEmojiEditando = null;
+
+var _RE_EMOJI_INICIAL = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D|\p{Emoji_Modifier}|\p{Extended_Pictographic}|\p{Regional_Indicator})*\s*/u;
+
+// Paleta de emojis pensada para yesos, velas, arreglos y ocasiones (se muestra al editar)
+var _PALETA_EMOJIS_ETIQUETA = [
+    '🗿','🪨','🏺','🪴','🌱','🌿','🍃','🌸','🌺','🌷','🌹','🌻','🌵','🌳','🕯️','🪔','🔥','💎','💍','📿',
+    '⛪','✝️','🙏','👼','🕊️','🕍','🐶','🐱','🐰','🐻','🐘','🦋','🐝','🦄','🐉','🐢','🐾','🎭','🧸','👑',
+    '🎀','🎁','🎉','🎂','🎄','🏮','🎃','💀','🎓','📚','🍼','💞','❤️','🤍','💙','⭐','🌙','☀️','✨','🌈',
+    '🥣','🍷','🥂','🍽️','🧺','📦','🖼️','🪞','🔑','🧲','🧼','💡','⏰','📖','🎵','⚽','🚗','🏠','🍳','🎨'
+];
+
+function _textoChipSinEmoji(chip) {
+    var t = chip.getAttribute('data-etq-texto');
+    if (t === null) {
+        t = (chip.textContent || '').replace(_RE_EMOJI_INICIAL, '').trim();
+        chip.setAttribute('data-etq-texto', t);
+        var m = (chip.textContent || '').match(_RE_EMOJI_INICIAL);
+        chip.setAttribute('data-etq-emoji-original', m ? m[0].trim() : '');
+    }
+    return t;
+}
+
+function _emojiActualChip(chip) {
+    _textoChipSinEmoji(chip);
+    var m = (chip.textContent || '').match(_RE_EMOJI_INICIAL);
+    return m ? m[0].trim() : '';
+}
+
+function _ponerEmojiChip(chip, emoji) {
+    var t = _textoChipSinEmoji(chip);
+    chip.textContent = (emoji ? emoji + ' ' : '') + t;
+}
+
+// Se queda con el primer emoji de lo escrito (o '' si no hay ninguno válido)
+function _limpiarEmojiEscrito(txt) {
+    var s = String(txt == null ? '' : txt).trim();
+    if (!s || /[A-Za-z0-9<>&"'\\]/.test(s.replace(/\u200D|\uFE0F/g, ''))) {
+        // permite que peguen "🌿 texto": se toma solo el primer emoji
+        var m = s.match(_RE_EMOJI_INICIAL);
+        return m ? m[0].trim() : '';
+    }
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+        var it = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)[Symbol.iterator]().next();
+        return it && it.value ? it.value.segment : '';
+    }
+    return Array.from(s).slice(0, 4).join('');
+}
+
+// Varias sugerencias según las palabras del nombre (la 1ª es la que se usa al crear la etiqueta)
+function _sugerenciasEmojiEtiqueta(texto) {
+    var n = _normalizarTextoEtiqueta(texto), res = [];
+    if (!n) return res;
+    var palabras = n.split(/[^a-z0-9]+/).filter(Boolean);
+    for (var i = 0; i < _EMOJIS_POR_PALABRA.length && res.length < 8; i++) {
+        var claves = _EMOJIS_POR_PALABRA[i][0];
+        for (var j = 0; j < claves.length; j++) {
+            var c = _normalizarTextoEtiqueta(claves[j]);
+            if (c.length <= 3 ? palabras.indexOf(c) !== -1 : n.indexOf(c) !== -1) {
+                if (res.indexOf(_EMOJIS_POR_PALABRA[i][1]) === -1) res.push(_EMOJIS_POR_PALABRA[i][1]);
+                break;
+            }
+        }
+    }
+    return res;
+}
+
+// ── Guardado (local al instante + servidor) ──
+function _leerAjustesLocales() {
+    try {
+        var o = JSON.parse(localStorage.getItem(_CLAVE_AJUSTES_ETIQUETAS) || 'null');
+        if (o) _fijarAjustesEtiquetas(o, false);
+    } catch (e) { /* sin caché */ }
+}
+
+function _fijarAjustesEtiquetas(o, guardarCache) {
+    var limpio = { emojis: {}, orden: {} };
+    if (o && o.emojis && typeof o.emojis === 'object') {
+        Object.keys(o.emojis).forEach(function (k) {
+            var e = _limpiarEmojiEscrito(o.emojis[k]);
+            if (e && k.indexOf('|') > 0) limpio.emojis[k] = e;
+        });
+    }
+    if (o && o.orden && typeof o.orden === 'object') {
+        _GRIDS_ETIQUETAS.forEach(function (g) {
+            if (Array.isArray(o.orden[g])) limpio.orden[g] = o.orden[g].map(String).slice(0, 200);
+        });
+    }
+    _ajustesEtiquetas = limpio;
+    if (guardarCache) { try { localStorage.setItem(_CLAVE_AJUSTES_ETIQUETAS, JSON.stringify(limpio)); } catch (e) {} }
+}
+
+function _guardarAjustesEtiquetas() {
+    try { localStorage.setItem(_CLAVE_AJUSTES_ETIQUETAS, JSON.stringify(_ajustesEtiquetas)); } catch (e) {}
+    clearTimeout(_guardadoAjustesTimer);
+    _guardadoAjustesTimer = setTimeout(_subirAjustesEtiquetas, 700);
+}
+
+async function _subirAjustesEtiquetas() {
+    var user = (typeof auth !== 'undefined') ? auth.currentUser : null;
+    if (!esCorreoAdmin(user) || !CONFIG.APPS_SCRIPT_URL) return;
+    try {
+        var idToken = await user.getIdToken();
+        var r = await _postAppsScript({ idToken: idToken, accion: 'etiquetasAjustesGuardar', ajustes: _ajustesEtiquetas });
+        if (!(r && r.ok)) throw new Error((r && r.error) || 'sin respuesta');
+    } catch (e) {
+        console.warn('[ajustes etiquetas polo] solo quedaron en este dispositivo:', e);
+        if (!_avisoAjustesLocalMostrado) {
+            _avisoAjustesLocalMostrado = true;
+            if (typeof mostrarToast === 'function') mostrarToast('⚠️ Se guardó en este dispositivo, pero no en el servidor. Implementa la última versión de CodePolo.gs para verlo igual en todos tus dispositivos.');
+        }
+    }
+}
+
+async function _cargarAjustesEtiquetas() {
+    if (_ajustesEtiquetasCargados || _cargandoAjustesEtiquetas) return;
+    var user = (typeof auth !== 'undefined') ? auth.currentUser : null;
+    if (!esCorreoAdmin(user) || !CONFIG.APPS_SCRIPT_URL) return;
+    _cargandoAjustesEtiquetas = true;
+    try {
+        var idToken = await user.getIdToken();
+        var r = await _postAppsScript({ idToken: idToken, accion: 'etiquetasAjustesLeer' });
+        if (r && r.ok) {
+            if (r.ajustes) { _fijarAjustesEtiquetas(r.ajustes, true); _aplicarAjustesEtiquetas(); }
+            else if (Object.keys(_ajustesEtiquetas.emojis).length || Object.keys(_ajustesEtiquetas.orden).length) _subirAjustesEtiquetas(); // el servidor aún no tiene nada: se sube lo local
+            _ajustesEtiquetasCargados = true;
+        }
+    } catch (e) {
+        console.warn('[ajustes etiquetas polo] no se pudieron cargar:', e);
+    } finally {
+        _cargandoAjustesEtiquetas = false;
+    }
+}
+
+// Pone los emojis elegidos y el orden guardado en los botones que ya existen
+function _aplicarAjustesEtiquetas() {
+    if (_arrastreEtiqueta) return;
+    _GRIDS_ETIQUETAS.forEach(function (gid) {
+        var grid = document.getElementById(gid);
+        if (!grid) return;
+        var chips = Array.prototype.slice.call(grid.querySelectorAll('.sap-chip'));
+        chips.forEach(function (chip) {
+            var e = _ajustesEtiquetas.emojis[gid + '|' + chip.getAttribute('data-valor')];
+            if (e && _emojiActualChip(chip) !== e) _ponerEmojiChip(chip, e);
+            if (/[\u{1F537}\u{1F536}\u{1F539}\u{1F538}\u2666\u25C6\u25C7]/u.test(_emojiActualChip(chip))) chip.setAttribute('data-rombo', '1'); else chip.removeAttribute('data-rombo');
+        });
+        var orden = _ajustesEtiquetas.orden[gid];
+        if (orden && orden.length) {
+            var usados = {};
+            orden.forEach(function (v) {
+                var c = _chipDeValor(grid, v);
+                if (c && !usados[v]) { usados[v] = 1; grid.appendChild(c); }
+            });
+            chips.forEach(function (c) { if (!usados[c.getAttribute('data-valor')]) grid.appendChild(c); });   // las nuevas, al final
+        }
+    });
+}
+
+// ── Cuadro para cambiar el emoji ──
+function _abrirEmojiEtiqueta(chip, gid) {
+    var modal = document.getElementById('sapModalEmojiEtiqueta');
+    if (!modal) return;
+    _chipEmojiEditando = { chip: chip, gid: gid };
+    var texto = _textoChipSinEmoji(chip);
+    document.getElementById('sapEmojiEtiquetaTitulo').textContent = 'Emoji de «' + texto + '»';
+    var input = document.getElementById('inputEmojiEtiqueta');
+    input.value = _emojiActualChip(chip);
+    var sug = _sugerenciasEmojiEtiqueta(texto);
+    var cont = document.getElementById('sapEmojiEtiquetaOpciones');
+    cont.innerHTML = '';
+    function agregar(e, claseExtra) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'sap-emoji-opcion' + (claseExtra ? ' ' + claseExtra : ''); b.textContent = e;
+        b.setAttribute('aria-label', 'Usar ' + e);
+        b.addEventListener('click', function () {
+            input.value = e;
+            cont.querySelectorAll('.sap-emoji-opcion.elegido').forEach(function (x) { x.classList.remove('elegido'); });
+            b.classList.add('elegido');
+        });
+        cont.appendChild(b);
+    }
+    var visto = {};
+    sug.forEach(function (e) { visto[e] = 1; agregar(e, 'sugerido'); });
+    _PALETA_EMOJIS_ETIQUETA.forEach(function (e) { if (!visto[e]) agregar(e); });
+    document.getElementById('sapEmojiEtiquetaSugNota').style.display = sug.length ? '' : 'none';
+    modal.classList.add('abierto');
+}
+
+function _cerrarEmojiEtiqueta() {
+    var modal = document.getElementById('sapModalEmojiEtiqueta');
+    if (modal) modal.classList.remove('abierto');
+    _chipEmojiEditando = null;
+}
+
+function _guardarEmojiEtiqueta(restaurar) {
+    if (!_chipEmojiEditando) return;
+    var chip = _chipEmojiEditando.chip, gid = _chipEmojiEditando.gid;
+    var clave = gid + '|' + chip.getAttribute('data-valor');
+    if (restaurar) {
+        delete _ajustesEtiquetas.emojis[clave];
+        var orig = chip.getAttribute('data-etq-emoji-original');
+        _ponerEmojiChip(chip, orig);
+    } else {
+        var e = _limpiarEmojiEscrito(document.getElementById('inputEmojiEtiqueta').value);
+        if (!e) { if (typeof mostrarToast === 'function') mostrarToast('Escribe o elige un emoji.'); return; }
+        _ajustesEtiquetas.emojis[clave] = e;
+        _ponerEmojiChip(chip, e);
+    }
+    _guardarAjustesEtiquetas();
+    _cerrarEmojiEtiqueta();
+}
+
+// ── Arrastrar con presión larga ──
+function _contenedorScrollDe(el) {
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        var oy = getComputedStyle(p).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    }
+    return null;
+}
+
+function _iniciarArrastreEtiqueta() {
+    var a = _arrastreEtiqueta;
+    if (!a || a.activo) return;
+    a.activo = true;
+    var r = a.chip.getBoundingClientRect();
+    a.offX = a.x - r.left; a.offY = a.y - r.top;
+    var clon = a.chip.cloneNode(true);
+    clon.removeAttribute('onclick'); clon.removeAttribute('data-valor');
+    clon.className = 'sap-chip sap-chip-flotante' + (a.chip.classList.contains('activo') ? ' activo' : '');
+    clon.style.width = r.width + 'px'; clon.style.height = r.height + 'px';
+    document.body.appendChild(clon);
+    a.clon = clon;
+    a.chip.classList.add('sap-chip-hueco');
+    a.grid.classList.add('sap-arrastrando');
+    a.scroller = _contenedorScrollDe(a.grid);
+    _moverClonEtiqueta();
+    if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+    (function bucle() {
+        if (!_arrastreEtiqueta || !_arrastreEtiqueta.activo) return;
+        var arr = _arrastreEtiqueta, lim = arr.scroller ? arr.scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+        var d = 0;
+        if (arr.y < lim.top + 56) d = -12; else if (arr.y > lim.bottom - 56) d = 12;
+        if (d) { if (arr.scroller) arr.scroller.scrollTop += d; else window.scrollBy(0, d); _reubicarChipArrastrado(); }
+        arr.raf = requestAnimationFrame(bucle);
+    })();
+}
+
+function _moverClonEtiqueta() {
+    var a = _arrastreEtiqueta;
+    if (!a || !a.clon) return;
+    a.clon.style.left = (a.x - a.offX) + 'px';
+    a.clon.style.top = (a.y - a.offY) + 'px';
+}
+
+function _reubicarChipArrastrado() {
+    var a = _arrastreEtiqueta;
+    if (!a || !a.activo) return;
+    var el = document.elementFromPoint(a.x, a.y);
+    var objetivo = el && el.closest ? el.closest('.sap-chip') : null;
+    if (!objetivo || objetivo === a.chip || objetivo.parentNode !== a.grid) return;
+    var hijos = Array.prototype.slice.call(a.grid.children);
+    if (hijos.indexOf(objetivo) < hijos.indexOf(a.chip)) a.grid.insertBefore(a.chip, objetivo);
+    else a.grid.insertBefore(a.chip, objetivo.nextSibling);
+}
+
+function _terminarArrastreEtiqueta(cancelado) {
+    var a = _arrastreEtiqueta;
+    if (!a) return;
+    clearTimeout(a.timer);
+    cancelAnimationFrame(a.raf);
+    document.removeEventListener('pointermove', _alMoverArrastreEtiqueta, true);
+    document.removeEventListener('pointerup', _alSoltarArrastreEtiqueta, true);
+    document.removeEventListener('pointercancel', _alCancelarArrastreEtiqueta, true);
+    _arrastreEtiqueta = null;
+    if (!a.activo) return;
+    _ultimoArrastreEtiqueta = Date.now();
+    if (a.clon && a.clon.parentNode) a.clon.parentNode.removeChild(a.clon);
+    a.chip.classList.remove('sap-chip-hueco');
+    a.grid.classList.remove('sap-arrastrando');
+    if (cancelado) {
+        // vuelve a su sitio anterior
+        var ref = a.ordenInicial.indexOf(a.chip) + 1 < a.ordenInicial.length ? a.ordenInicial[a.ordenInicial.indexOf(a.chip) + 1] : null;
+        a.grid.insertBefore(a.chip, ref);
+        return;
+    }
+    var nuevo = Array.prototype.map.call(a.grid.querySelectorAll('.sap-chip'), function (c) { return c.getAttribute('data-valor'); });
+    var viejo = a.ordenInicial.map(function (c) { return c.getAttribute('data-valor'); });
+    if (nuevo.join('\u0001') !== viejo.join('\u0001')) {
+        _ajustesEtiquetas.orden[a.grid.id] = nuevo;
+        _guardarAjustesEtiquetas();
+    }
+}
+
+function _alMoverArrastreEtiqueta(ev) {
+    var a = _arrastreEtiqueta;
+    if (!a || ev.pointerId !== a.id) return;
+    a.x = ev.clientX; a.y = ev.clientY;
+    if (!a.activo) {
+        // si el dedo se mueve antes de tiempo era un desplazamiento normal, no un arrastre
+        if (Math.abs(a.x - a.x0) > 9 || Math.abs(a.y - a.y0) > 9) _terminarArrastreEtiqueta(true);
+        return;
+    }
+    ev.preventDefault();
+    _moverClonEtiqueta();
+    _reubicarChipArrastrado();
+}
+function _alSoltarArrastreEtiqueta(ev) { if (_arrastreEtiqueta && ev.pointerId === _arrastreEtiqueta.id) _terminarArrastreEtiqueta(false); }
+function _alCancelarArrastreEtiqueta(ev) { if (_arrastreEtiqueta && ev.pointerId === _arrastreEtiqueta.id) _terminarArrastreEtiqueta(true); }
+
+function _alPresionarEtiqueta(ev) {
+    if (_arrastreEtiqueta || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    var chip = ev.target.closest ? ev.target.closest('.sap-chip') : null;
+    var grid = ev.currentTarget;
+    if (!chip || chip.parentNode !== grid) return;
+    var esTactil = ev.pointerType !== 'mouse';
+    _arrastreEtiqueta = {
+        id: ev.pointerId, chip: chip, grid: grid, activo: false, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY,
+        ordenInicial: Array.prototype.slice.call(grid.querySelectorAll('.sap-chip')),
+        timer: setTimeout(_iniciarArrastreEtiqueta, esTactil ? 420 : 320)
+    };
+    document.addEventListener('pointermove', _alMoverArrastreEtiqueta, true);
+    document.addEventListener('pointerup', _alSoltarArrastreEtiqueta, true);
+    document.addEventListener('pointercancel', _alCancelarArrastreEtiqueta, true);
+}
+
+// Cada zona: arrastre + clic (en modo editar emojis el clic abre el cuadro; justo tras arrastrar no hace nada)
+function _prepararZonaEtiquetas(grid) {
+    if (grid.getAttribute('data-orden-listo')) return;
+    grid.setAttribute('data-orden-listo', '1');
+    grid.addEventListener('pointerdown', _alPresionarEtiqueta);
+    grid.addEventListener('contextmenu', function (ev) { if (ev.target.closest && ev.target.closest('.sap-chip')) ev.preventDefault(); });
+    // Una vez activado el arrastre, el dedo no debe desplazar la página
+    grid.addEventListener('touchmove', function (ev) { if (_arrastreEtiqueta && _arrastreEtiqueta.activo && ev.cancelable) ev.preventDefault(); }, { passive: false });
+    grid.addEventListener('click', function (ev) {
+        var chip = ev.target.closest ? ev.target.closest('.sap-chip') : null;
+        if (!chip) return;
+        if (Date.now() - _ultimoArrastreEtiqueta < 450) { ev.preventDefault(); ev.stopPropagation(); return; }
+        var panel = grid.closest('.sap-ac-panel');
+        if (panel && panel.classList.contains('sap-modo-emoji')) {
+            ev.preventDefault(); ev.stopPropagation();
+            _abrirEmojiEtiqueta(chip, grid.id);
+        }
+    }, true);
+}
+
+function _prepararEdicionEtiquetas() {
+    var sub = document.getElementById('submenuAgregarProducto');
+    if (!sub || !document.getElementById('chipsEtiquetaPrincipal')) { setTimeout(_prepararEdicionEtiquetas, 300); return; }
+    if (document.getElementById('sapModalEmojiEtiqueta')) return;
+
+    _GRIDS_ETIQUETAS.forEach(function (gid) { var g = document.getElementById(gid); if (g) _prepararZonaEtiquetas(g); });
+
+    // Botón "✏️ Editar emojis" al inicio de cada panel (Tipo, Tema, Ocasión)
+    ['panelAcTipo', 'panelAcTema', 'panelAcEvento'].forEach(function (pid) {
+        var panel = document.getElementById(pid);
+        if (!panel) return;
+        var fila = document.createElement('div');
+        fila.className = 'sap-fila-editar-emojis';
+        fila.innerHTML = '<button type="button" class="sap-btn-editar-emojis" aria-pressed="false">✏️ Editar emojis</button>' +
+            '<span class="sap-nota sap-pista-arrastre">Mantén presionada una etiqueta para moverla.</span>';
+        var btn = fila.querySelector('button');
+        btn.addEventListener('click', function () {
+            var on = panel.classList.toggle('sap-modo-emoji');
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.textContent = on ? '✔ Listo' : '✏️ Editar emojis';
+            fila.querySelector('.sap-pista-arrastre').textContent = on ? 'Toca una etiqueta para cambiarle el emoji.' : 'Mantén presionada una etiqueta para moverla.';
+        });
+        panel.insertBefore(fila, panel.firstChild);
+    });
+
+    var modal = document.createElement('div');
+    modal.id = 'sapModalEmojiEtiqueta';
+    modal.className = 'sap-modal-etiqueta';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML =
+        '<div class="sap-modal-etiqueta-caja">' +
+            '<h4 id="sapEmojiEtiquetaTitulo">Emoji de la etiqueta</h4>' +
+            '<div class="sap-fila-titulo">' +
+                '<input id="inputEmojiEtiqueta" class="panel-nombre-input sap-emoji-input" type="text" maxlength="12" autocomplete="off" aria-label="Emoji">' +
+                '<p class="sap-nota" style="align-self:center;margin:0;">Elige uno de abajo o escribe el tuyo.</p>' +
+            '</div>' +
+            '<p class="sap-nota" id="sapEmojiEtiquetaSugNota">Los primeros con borde rosa son sugerencias según el nombre.</p>' +
+            '<div class="sap-emoji-opciones" id="sapEmojiEtiquetaOpciones"></div>' +
+            '<div class="panel-nombre-acciones">' +
+                '<button type="button" class="panel-nombre-btn cancelar" id="btnRestaurarEmojiEtiqueta">Restaurar</button>' +
+                '<button type="button" class="panel-nombre-btn cancelar" id="btnCancelarEmojiEtiqueta">Cancelar</button>' +
+                '<button type="button" class="panel-nombre-btn guardar" id="btnGuardarEmojiEtiqueta">Guardar</button>' +
+            '</div>' +
+        '</div>';
+    sub.appendChild(modal);
+    document.getElementById('btnCancelarEmojiEtiqueta').addEventListener('click', _cerrarEmojiEtiqueta);
+    document.getElementById('btnGuardarEmojiEtiqueta').addEventListener('click', function () { _guardarEmojiEtiqueta(false); });
+    document.getElementById('btnRestaurarEmojiEtiqueta').addEventListener('click', function () { _guardarEmojiEtiqueta(true); });
+    modal.addEventListener('click', function (ev) { if (ev.target === modal) _cerrarEmojiEtiqueta(); });
+    document.getElementById('inputEmojiEtiqueta').addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); _guardarEmojiEtiqueta(false); }
+    });
+
+    _leerAjustesLocales();
+    _aplicarAjustesEtiquetas();
+    _cargarAjustesEtiquetas();
+}
+_prepararEdicionEtiquetas();
