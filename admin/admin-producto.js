@@ -124,6 +124,94 @@ function alternarEtiquetaForma(btn) {
     btn.setAttribute('aria-pressed', activo ? 'true' : 'false');
 }
 
+// ── Botones desplegables de etiquetas (principal / evento / forma): solo UNA zona abierta a la vez ──
+var _ACORDEON_ETIQUETAS = {
+    principal: { btn: 'btnAcPrincipal', panel: 'panelAcPrincipal', chips: 'chipsEtiquetaPrincipal' },
+    evento:    { btn: 'btnAcEvento',    panel: 'panelAcEvento',    chips: 'chipsEtiquetaEvento' },
+    forma:     { btn: 'btnAcForma',     panel: 'panelAcForma',     chips: 'chipsEtiquetaForma' }
+};
+
+// cual = 'principal' | 'evento' | 'forma' abre esa zona y pliega las demás; null pliega todas
+function _mostrarAcordeonEtiquetas(cual) {
+    Object.keys(_ACORDEON_ETIQUETAS).forEach(function (k) {
+        var z = _ACORDEON_ETIQUETAS[k], b = document.getElementById(z.btn), p = document.getElementById(z.panel);
+        if (!b || !p) return;
+        p.hidden = (k !== cual);
+        b.setAttribute('aria-expanded', k === cual ? 'true' : 'false');
+    });
+}
+
+function alternarAcordeonEtiquetas(cual) {
+    var z = _ACORDEON_ETIQUETAS[cual], b = z && document.getElementById(z.btn);
+    if (!b) return;
+    _mostrarAcordeonEtiquetas(b.getAttribute('aria-expanded') === 'true' ? null : cual);
+}
+
+// Cuántas etiquetas hay marcadas en cada zona (también cuenta las que el producto ya tenía en la hoja al editarlo)
+function _contarAcordeonEtiquetas() {
+    var n = {
+        principal: obtenerEtiquetasPrincipales().length,
+        evento: obtenerEtiquetasEvento().length,
+        forma: document.querySelectorAll('#chipsEtiquetaForma .sap-chip.activo').length
+    };
+    Object.keys(_ACORDEON_ETIQUETAS).forEach(function (k) {
+        var b = document.getElementById(_ACORDEON_ETIQUETAS[k].btn), c = b && b.querySelector('.sap-ac-cuenta');
+        if (!c) return;
+        var falta = (k === 'principal' && n[k] === 0);   // la principal es obligatoria
+        c.hidden = (n[k] === 0 && !falta);
+        c.textContent = falta ? 'Requerida' : String(n[k]);
+        c.classList.toggle('falta', falta);
+    });
+}
+
+(function engancharAcordeonEtiquetas() {
+    var sub = document.getElementById('submenuAgregarProducto');
+    if (!sub) { setTimeout(engancharAcordeonEtiquetas, 300); return; }
+    var mo = new MutationObserver(function () { _contarAcordeonEtiquetas(); });
+    Object.keys(_ACORDEON_ETIQUETAS).forEach(function (k) {
+        var g = document.getElementById(_ACORDEON_ETIQUETAS[k].chips);
+        if (g) mo.observe(g, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
+    });
+    // Cada vez que se abre el formulario empieza con las tres zonas plegadas y los contadores al día
+    new MutationObserver(function () { if (sub.classList.contains('abierto')) { _mostrarAcordeonEtiquetas(null); _contarAcordeonEtiquetas(); } })
+        .observe(sub, { attributes: true, attributeFilter: ['class'] });
+    _mostrarAcordeonEtiquetas(null); _contarAcordeonEtiquetas();
+})();
+
+// ── Posición en la hoja (opcional): fila donde se guarda el producto nuevo. Vacío = última fila disponible ──
+function ajustarFilaProducto(delta) {
+    var el = document.getElementById('inputFilaProducto');
+    if (!el) return;
+    var actual = parseInt(el.value, 10);
+    if (isNaN(actual)) {
+        if (delta > 0) el.value = String(FILA_MIN_DESTINO);
+    } else {
+        var nuevo = actual + delta;
+        el.value = nuevo < FILA_MIN_DESTINO ? '' : String(Math.min(FILA_MAX_DESTINO, nuevo));
+    }
+    actualizarAvisoFilaProducto();
+}
+
+function actualizarAvisoFilaProducto() {
+    var aviso = document.getElementById('sapFilaAviso');
+    if (!aviso) return;
+    var texto = _campoProducto('inputFilaProducto'), msg, error = false;
+    if (texto === '') {
+        msg = 'Vacío: el producto se agrega en la última fila disponible.';
+    } else {
+        var n = Number(texto), err = _errorFilaDestino(n);
+        if (err) { msg = err; error = true; }
+        else {
+            var ocupante = _productoEnFila(n);
+            msg = ocupante
+                ? 'La fila ' + n + ' está ocupada por «' + ocupante.nombre + '»: ese producto pasará a la última fila disponible y el nuevo quedará en la fila ' + n + '.'
+                : 'La fila ' + n + ' está libre: el producto nuevo se guarda ahí.';
+        }
+    }
+    aviso.textContent = msg;
+    aviso.classList.toggle('error', error);
+}
+
 function obtenerEtiquetasEvento() {
     var lista = [];
     document.querySelectorAll('#chipsEtiquetaEvento .sap-chip.activo').forEach(function (b) {
@@ -225,7 +313,7 @@ function validarFormularioProducto() {
 function limpiarFormularioProducto() {
     ['inputNombreProducto', 'inputPrecioOriginal', 'inputPrecioBazar', 'inputDescripcionProducto',
      'inputUrlImagenProducto', 'inputImagenProducto', 'inputAltoProducto', 'inputAnchoProducto',
-     'inputExistenciaProducto', 'inputVideoProducto'].forEach(function (id) {
+     'inputExistenciaProducto', 'inputVideoProducto', 'inputFilaProducto'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.value = '';
     });
@@ -255,6 +343,8 @@ function limpiarFormularioProducto() {
         b.classList.remove('activo'); b.setAttribute('aria-pressed', 'false');
         var t = b.querySelector('.sap-toggle-estado'); if (t) t.textContent = 'No';
     });
+    actualizarAvisoFilaProducto();
+    _contarAcordeonEtiquetas();
     validarFormularioProducto();
 }
 
@@ -747,6 +837,14 @@ async function guardarProductoAdmin() {
         mostrarToast('La existencia no es válida.');
         return;
     }
+    var filaDestino = '', nombreDestino = '';
+    if (!_edicionProducto && _campoProducto('inputFilaProducto') !== '') {
+        var nFila = Number(_campoProducto('inputFilaProducto')), errFila = _errorFilaDestino(nFila);
+        if (errFila) { mostrarToast(errFila); return; }
+        filaDestino = nFila;
+        var ocup = _productoEnFila(nFila);
+        nombreDestino = ocup ? ocup.nombre : '';   // el servidor comprueba que la fila siga así
+    }
     if (_procesandoFotosProducto) { mostrarToast('Espera a que termine de preparar las fotos.'); return; }
     var ed = window.editorImagenProducto;
     if (ed && ed.ocupado()) { mostrarToast('Espera a que termine de quitar el fondo.'); return; }
@@ -804,6 +902,8 @@ async function guardarProductoAdmin() {
             imagenUrl: urlImagen,
             imagenBase64: urlImagen ? '' : (_imagenProductoSeleccionada || ''),
             imagenesExtra: imagenesExtraUrls,
+            filaDestino: filaDestino,
+            nombreDestino: filaDestino === '' ? undefined : nombreDestino,
             nombreArchivo: 'producto_' + Date.now() + '.webp'
         });
 
@@ -815,7 +915,8 @@ async function guardarProductoAdmin() {
                     avisoMesa = await window.mesaAgregarProductoNuevo({ nombre: nombre, precioOriginal: Number(precioOriginal), etiquetas: etiquetas.concat(obtenerEtiquetasForma()), imagenUrl: resultado.url || urlImagen || '' }) || '';
                 }
             } catch (eMesa) { console.warn('[mesa] producto nuevo', eMesa); }
-            mostrarToast('✅ Producto agregado en la fila ' + resultado.fila + ' de la hoja de Polo. Recarga la página en unos segundos para verlo.' + avisoMesa, 8000);
+            var avisoDesplazado = resultado.desplazado ? ' «' + resultado.desplazado.nombre + '» pasó a la fila ' + resultado.desplazado.fila + '.' : '';
+            mostrarToast('✅ Producto agregado en la fila ' + resultado.fila + ' de la hoja de Polo.' + avisoDesplazado + ' Recarga la página en unos segundos para verlo.' + avisoMesa, 8000);
             limpiarFormularioProducto();
             cerrarSubmenuAgregarProducto();
         } else {
@@ -867,6 +968,8 @@ function _pintarModoEdicion() {
     if (g && !_guardandoProducto) g.textContent = _textoBtnGuardar();
     var bloque = document.getElementById('sapExistentesBloque');
     if (bloque) bloque.style.display = (editando && _imagenesExistentes.length) ? '' : 'none';
+    var bFila = document.getElementById('sapFilaBloque');   // al configurar un producto la posición se cambia con el botón «Mover»
+    if (bFila) bFila.style.display = editando ? 'none' : '';
     var notaE = document.getElementById('sapEtiquetasExtraNota');
     if (notaE) {
         var extra = editando ? _edicionProducto.etiquetasExtra : [];

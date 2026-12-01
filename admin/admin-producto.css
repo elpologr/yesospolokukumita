@@ -117,9 +117,9 @@
 .sap-bloque { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 /* Pantallas grandes: 3 columnas que usan todo el ancho, pegadas a los bordes de la pantalla.
-     izquierda: imagen principal → más fotos → link imgbb → editor → etiquetas de evento
-     centro:    nombre y precio → descripción → medidas → video → existencia
-     derecha:   etiqueta principal y etiquetas de forma */
+     izquierda: imagen principal → más fotos → link imgbb → editor
+     centro:    nombre y precio → descripción → medidas
+     derecha:   3 botones desplegables de etiquetas → en oferta / más vendido → video → stock → posición en la hoja */
 @media (min-width: 900px) {
     #submenuAgregarProducto .sap-cuerpo {
         width: 100%; max-width: none; margin: 0; padding: 12px 8px 24px;
@@ -128,7 +128,6 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
         grid-template-areas:
             "img datos etiq"
-            "evt datos etiq"
             "acc acc   acc";
     }
     .sap-bloque-imagenes { grid-area: img; }
@@ -226,3 +225,28 @@ body.modo-oscuro .sap-modal-etiqueta-caja h4 { color: #e0d5cc; }
 @media (min-width: 900px) {
     body.modo-oscuro #submenuAgregarProducto .sap-cuerpo { background: transparent; border: 0; }
 }
+
+/* ── Botones rectangulares de la columna derecha (etiquetas desplegables, en oferta y más vendido): todos del mismo tamaño ── */
+.sap-rect {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 48px; padding: 0 14px; border-radius: 12px; text-align: left;
+    font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer;
+    color: #5c4d43; background: #f0eae4; border: 1.5px solid #d4c5b8;
+}
+.sap-rect:active { background: #e8ddd5; }
+.sap-ac-texto { flex: 1; min-width: 0; }
+.sap-ac-cuenta { flex: 0 0 auto; min-width: 24px; padding: 2px 8px; border-radius: 999px; background: #e8607a; color: #fff; font-size: 12px; font-weight: 800; text-align: center; }
+.sap-ac-cuenta.falta { background: transparent; color: #c0392b; border: 1.5px solid #c0392b; font-weight: 700; }
+.sap-ac-cuenta[hidden] { display: none; }
+.sap-ac-flecha { flex: 0 0 auto; font-size: 16px; transition: transform .2s; }
+.sap-ac-btn[aria-expanded="true"] { background: #8c7565; border-color: #8c7565; color: #fff; }
+.sap-ac-btn[aria-expanded="true"] .sap-ac-flecha { transform: rotate(180deg); }
+.sap-ac-panel[hidden] { display: none; }
+.sap-rect.sap-toggle { padding: 0 14px; font-size: 14px; }
+.sap-rect.sap-toggle .sap-toggle-estado { flex: 0 0 auto; min-width: 34px; padding: 2px 10px; border-radius: 999px; background: rgba(0,0,0,0.08); text-align: center; }
+.sap-rect.sap-toggle.activo .sap-toggle-estado { background: rgba(255,255,255,0.25); }
+.sap-estado-fila.error, #sapFilaAviso.error { color: #c0392b; }
+body.modo-oscuro .sap-rect { background: #2a2218; border-color: #4a3a2e; color: #e0d5cc; }
+body.modo-oscuro .sap-ac-btn[aria-expanded="true"] { background: #8c7565; border-color: #8c7565; color: #fff; }
+body.modo-oscuro .sap-rect.sap-toggle.activo { background: #e8607a; border-color: #e8607a; color: #fff; }
+body.modo-oscuro .sap-rect.sap-toggle .sap-toggle-estado { background: rgba(255,255,255,0.12); }
