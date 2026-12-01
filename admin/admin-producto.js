@@ -2200,17 +2200,11 @@ function actualizarBotonesEditarTarjetas() {
         return !!t && Array.prototype.indexOf.call(t, 'Files') !== -1;
     }
     function _soloImagenes(lista) {
-        return Array.prototype.filter.call(lista || [], function (f) { return /^image\//.test(f.type); });
+        // Algunos archivos (webp, avif, jfif, heic…) llegan sin tipo desde la carpeta: también se reconocen por su extensión
+        return Array.prototype.filter.call(lista || [], function (f) {
+            return /^image\//.test(f.type) || (!f.type && /\.(jpe?g|jfif|png|webp|gif|avif|bmp|heic|heif)$/i.test(f.name || ''));
+        });
     }
-    function _aInput(input, archivos) {
-        try {
-            var dt = new DataTransfer();
-            archivos.forEach(function (f) { dt.items.add(f); });
-            input.files = dt.files;
-            return true;
-        } catch (x) { return false; }
-    }
-
     // Soltar un archivo fuera de la zona no debe abrirlo en la pestaña (se perdería el formulario)
     ['dragover', 'drop'].forEach(function (nombre) {
         sub.addEventListener(nombre, function (e) { if (_hayArchivos(e)) { e.preventDefault(); if (nombre === 'dragover') e.dataTransfer.dropEffect = 'none'; } });
@@ -2235,20 +2229,16 @@ function actualizarBotonesEditarTarjetas() {
         var sobreBoton = !!(e.target.closest && e.target.closest('.sap-agregar-imagen'));
         var hayPrincipal = _hayImagenPrincipal();
 
+        // Los archivos se pasan directo a las funciones del formulario (sin meterlos en el <input type=file>, que en algunos
+        // navegadores ignora en silencio varios archivos soltados cuando no es «multiple»).
         if (sobreBoton || !hayPrincipal) {
             // Flujo del botón «Agregar imagen»
-            var inp = document.getElementById('inputImagenProducto');
-            if (!inp) return;
             var lista = hayPrincipal ? archivos.slice(0, 1) : archivos;   // reemplazar la principal = una sola foto
             if (hayPrincipal && archivos.length > 1) mostrarToast('Se tomó solo la primera como imagen principal.');
-            if (!_aInput(inp, lista)) { mostrarToast('Tu navegador no permite arrastrar aquí; usa el botón.'); return; }
-            await previsualizarImagenProducto({ target: inp });
+            await previsualizarImagenProducto({ target: { files: lista, value: '' } });
         } else {
             // Ya hay principal: las fotos se suman como adicionales
-            var ext = document.getElementById('inputImagenesExtraProducto');
-            if (!ext) return;
-            if (!_aInput(ext, archivos)) { mostrarToast('Tu navegador no permite arrastrar aquí; usa el botón.'); return; }
-            await agregarImagenesExtraProducto({ target: ext });
+            await agregarImagenesExtraProducto({ target: { files: archivos, value: '' } });
         }
     });
 })();
