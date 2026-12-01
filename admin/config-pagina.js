@@ -82,19 +82,32 @@
         document.body.appendChild(pantalla);
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pantalla.classList.contains('abierta')) cerrar(); });
     }
-    function abrir() {
+    var overflowAntes = '';
+    function mostrarPantalla() {
         crearPantalla();
+        if (!pantalla.classList.contains('abierta')) overflowAntes = document.body.style.overflow;
         pantalla.classList.add('abierta');
         document.body.style.overflow = 'hidden';
+    }
+    function abrir() {
+        mostrarPantalla();
+        pantalla.classList.remove('sobre-formulario');
         cambiarTab(tabActual);
     }
+    // Atajo desde «Agregar producto» (botón «+» junto al título): abre la cuadrícula por encima del formulario
+    function abrirCuadricula() {
+        mostrarPantalla();
+        pantalla.classList.add('sobre-formulario');
+        cambiarTab('cuadricula');
+    }
+    window.ConfigPagina = { abrirCuadricula: abrirCuadricula };
     function cerrar() {
         if (tabActual === 'temas' && sucioTemas && !confirm('Hay cambios sin guardar en los temas. ¿Salir sin guardarlos?')) return;
         sucioTemas = false;
         if (tabActual === 'cuadricula' && sucioCuad && !confirm('Hay cambios sin guardar en la cuadrícula. ¿Salir sin guardarlos?')) return;
         sucioCuad = false;
-        if (pantalla) pantalla.classList.remove('abierta');
-        document.body.style.overflow = '';
+        if (pantalla) { pantalla.classList.remove('abierta'); pantalla.classList.remove('sobre-formulario'); }
+        document.body.style.overflow = overflowAntes;
     }
     function cambiarTab(t) {
         if (tabActual === 'temas' && t !== 'temas' && sucioTemas && !confirm('Hay cambios sin guardar en los temas. ¿Cambiar de zona sin guardarlos?')) return;

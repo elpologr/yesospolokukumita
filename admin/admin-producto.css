@@ -289,3 +289,25 @@ body.modo-oscuro .sap-dup-titulo { color: #f0d9a8; }
 body.modo-oscuro .sap-dup.libre .sap-dup-titulo { color: #a8dcb5; }
 body.modo-oscuro .sap-dup-flecha { background: #2a2218; border-color: #4a3a2e; color: #e0d5cc; }
 
+
+/* ── Título «Agregar producto» + botón «+» pegado a su derecha (abre la cuadrícula de productos) ── */
+.sap-titulo-grupo { display: flex; align-items: center; gap: 8px; }
+#submenuAgregarProducto .sap-btn-ver {
+    flex: 0 0 auto; width: 34px; height: 34px; padding: 0 0 2px; border: 1.5px solid #d4c5b8; border-radius: 10px;
+    background: #f0eae4; color: #5c4d43; font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer;
+}
+#submenuAgregarProducto .sap-btn-ver:active { background: #8c7565; border-color: #8c7565; color: #fff; }
+body.modo-oscuro #submenuAgregarProducto .sap-btn-ver { background: #33291f; border-color: #4a3a2e; color: #e0d5cc; }
+
+/* ── Tipo / Tema arriba (uno a la izquierda y otro a la derecha), Ocasión abajo en medio; botones a la mitad de alto ── */
+.sap-zona.sap-ac-grupo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.sap-ac-grupo .sap-ac-btn { min-height: 24px; padding: 0 10px; font-size: 13px; }
+.sap-ac-grupo .sap-ac-cuenta { padding: 0 7px; font-size: 11px; }
+#btnAcTipo   { grid-column: 1; grid-row: 1; }
+#btnAcTema   { grid-column: 2; grid-row: 1; }
+#btnAcEvento { grid-column: 1 / -1; grid-row: 2; justify-self: center; width: calc(50% - 4px); }
+.sap-ac-grupo .sap-ac-panel { grid-column: 1 / -1; grid-row: 3; }
+
+/* En oferta / Más vendido: uno al lado del otro */
+.sap-fila-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sap-fila-toggles .sap-rect.sap-toggle { padding: 0 10px; font-size: 13px; gap: 6px; }

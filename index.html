@@ -94,11 +94,11 @@
     <!-- Fredoka: tipografía del título que el editor de imagen pone sobre la foto del producto -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=6">
-    <link rel="stylesheet" href="admin/admin-producto.css?v=11">
+    <link rel="stylesheet" href="admin/admin-producto.css?v=12">
     <link rel="stylesheet" href="admin/mesa-admin.css?v=6">
     <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
-    <link rel="stylesheet" href="admin/config-pagina.css?v=2">
+    <link rel="stylesheet" href="admin/config-pagina.css?v=3">
 
     <!-- Estilos botones de modo catálogo -->
     <style>
@@ -1487,7 +1487,10 @@
 <div id="submenuAgregarProducto">
     <div class="sap-header">
         <button class="sap-cerrar" type="button" aria-label="Volver" onclick="cerrarSubmenuAgregarProducto()">‹</button>
-        <h3 id="sapTitulo">Agregar producto</h3>
+        <div class="sap-titulo-grupo">
+            <h3 id="sapTitulo">Agregar producto</h3>
+            <button class="sap-btn-ver" type="button" id="btnVerProductosAdmin" aria-label="Ver mis productos (cuadrícula)" title="Ver mis productos" onclick="if (window.ConfigPagina) ConfigPagina.abrirCuadricula();">+</button>
+        </div>
     </div>
 
     <div class="sap-cuerpo">
@@ -1673,8 +1676,10 @@
 
         </div><!-- /sap-ac-grupo -->
 
+        <div class="sap-fila-toggles">
         <button type="button" class="sap-rect sap-toggle" id="btnEnOfertaProducto" aria-pressed="false" onclick="alternarToggleProducto(this)"><span>🔥 En oferta</span><span class="sap-toggle-estado">No</span></button>
         <button type="button" class="sap-rect sap-toggle" id="btnMasVendidoProducto" aria-pressed="false" onclick="alternarToggleProducto(this)"><span>🏆 Más vendido</span><span class="sap-toggle-estado">No</span></button>
+        </div>
         <p class="sap-nota">Si los activas, el producto también aparece en «Productos en oferta» / «Más vendidos».</p>
 
         <label class="panel-nombre-label" for="inputVideoProducto">▶ Video de YouTube (opcional)</label>
@@ -2036,7 +2041,7 @@
     <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>
     <script src="admin/editor-imagen.js?v=1"></script>
-    <script src="admin/config-pagina.js?v=2"></script>
+    <script src="admin/config-pagina.js?v=3"></script>
 <script src="pwa/pwa-polo.js?v=1"></script>
 
     <!-- ── AUTO-FIX MÓVIL: detecta y elimina cualquier elemento que desborde el viewport ── -->
