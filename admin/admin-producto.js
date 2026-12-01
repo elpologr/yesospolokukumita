@@ -165,7 +165,8 @@ function _contarAcordeonEtiquetas() {
         if (!c) return;
         var falta = (k === 'tipo' && !hayTipoGuardable);
         c.hidden = (n[k] === 0 && !falta);
-        c.textContent = falta ? 'Requerido' : String(n[k]);
+        c.textContent = falta ? '!' : String(n[k]);
+        c.title = falta ? 'Requerido' : '';
         c.classList.toggle('falta', falta);
     });
 }
