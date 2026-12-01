@@ -2427,7 +2427,9 @@ async function _cargarAjustesEtiquetas() {
 
 // Pone los emojis elegidos y el orden guardado en los botones que ya existen
 function _aplicarAjustesEtiquetas() {
-    if (_arrastreEtiqueta) return;
+    // Si se llama antes de que el archivo termine de cargar (las variables de abajo aún no existen), no se hace nada:
+    // lanzar un error aquí detenía todo el script y dejaba sin registrar el arrastre de imágenes.
+    if (_arrastreEtiqueta || !_GRIDS_ETIQUETAS || !_ajustesEtiquetas) return;
     _GRIDS_ETIQUETAS.forEach(function (gid) {
         var grid = document.getElementById(gid);
         if (!grid) return;
