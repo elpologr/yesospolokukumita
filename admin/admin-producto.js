@@ -1162,7 +1162,11 @@ async function guardarProductoAdmin() {
             var avisoDesplazado = resultado.desplazado ? ' «' + resultado.desplazado.nombre + '» pasó a la fila ' + resultado.desplazado.fila + '.' : '';
             mostrarToast('✅ Producto agregado en la fila ' + resultado.fila + ' de la hoja de Polo.' + avisoDesplazado + ' Recarga la página en unos segundos para verlo.' + avisoMesa, 8000);
             limpiarFormularioProducto();
-            cerrarSubmenuAgregarProducto();
+            // Se queda en «Agregar producto» para poder seguir agregando: solo regresa al inicio del formulario
+            var _sub = document.getElementById('submenuAgregarProducto');
+            if (_sub) { _sub.scrollTop = 0; var _cuerpo = _sub.querySelector('.sap-cuerpo'); if (_cuerpo && _cuerpo.scrollTo) _cuerpo.scrollTo(0, 0); }
+            var _nom = document.getElementById('inputNombreProducto');
+            if (_nom) { try { _nom.focus({ preventScroll: true }); } catch (e) {} }
         } else {
             mostrarToast('❌ ' + (resultado.error || 'No se pudo guardar el producto.'), 6000);
         }
