@@ -353,8 +353,144 @@ function limpiarFormularioProducto() {
     });
     actualizarAvisoFilaProducto();
     _contarAcordeonEtiquetas();
+    _actualizarDuplicados();
     validarFormularioProducto();
 }
+
+
+// ── Aviso de productos con el mismo nombre (evita publicar duplicados) ──
+// Mientras escribes el nombre, debajo del campo aparecen las fotos de los productos del catálogo que ya se llaman igual
+// (y, en otro tono, los que empiezan con lo escrito). Solo lee las tarjetas ya cargadas; no cambia nada.
+var _MAX_DUPLICADOS = 80;
+var _temporizadorDuplicados = null;
+
+function _normalizarNombreDuplicado(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function _asegurarCajaDuplicados() {
+    var caja = document.getElementById('sapDuplicados');
+    if (caja) return caja;
+    var input = document.getElementById('inputNombreProducto');
+    if (!input) return null;
+    caja = document.createElement('div');
+    caja.id = 'sapDuplicados';
+    caja.className = 'sap-dup';
+    caja.hidden = true;
+    caja.innerHTML =
+        '<p class="sap-dup-titulo" id="sapDupTitulo"></p>' +
+        '<div class="sap-dup-fila">' +
+            '<button type="button" class="sap-dup-flecha" id="sapDupIzq" aria-label="Ver anteriores" hidden>‹</button>' +
+            '<div class="sap-dup-tira" id="sapDupTira"></div>' +
+            '<button type="button" class="sap-dup-flecha" id="sapDupDer" aria-label="Ver más productos">›</button>' +
+        '</div>';
+    input.insertAdjacentElement('afterend', caja);
+    var tira = caja.querySelector('#sapDupTira');
+    function paso() { return Math.max(120, Math.round(tira.clientWidth * 0.8)); }
+    caja.querySelector('#sapDupIzq').addEventListener('click', function () { tira.scrollBy({ left: -paso(), behavior: 'smooth' }); });
+    caja.querySelector('#sapDupDer').addEventListener('click', function () { tira.scrollBy({ left: paso(), behavior: 'smooth' }); });
+    tira.addEventListener('scroll', _actualizarFlechasDuplicados, { passive: true });
+    return caja;
+}
+
+function _actualizarFlechasDuplicados() {
+    var tira = document.getElementById('sapDupTira');
+    var izq = document.getElementById('sapDupIzq'), der = document.getElementById('sapDupDer');
+    if (!tira || !izq || !der) return;
+    izq.hidden = tira.scrollLeft < 4;
+    der.hidden = tira.scrollLeft + tira.clientWidth >= tira.scrollWidth - 4;
+}
+
+function _primeraImagenDeCard(card) {
+    try {
+        var imgs = JSON.parse(card.getAttribute('data-imagenes') || '[]');
+        if (Array.isArray(imgs) && imgs[0]) return String(imgs[0]).trim();
+    } catch (e) {}
+    var im = card.querySelector('img');
+    return im ? (im.getAttribute('src') || '') : '';
+}
+
+function _ampliarDuplicado(url, texto) {
+    var v = document.createElement('div');
+    v.className = 'sap-dup-visor';
+    var im = document.createElement('img'); im.src = url; im.alt = texto;
+    var p = document.createElement('p'); p.textContent = texto;
+    v.appendChild(im); v.appendChild(p);
+    v.addEventListener('click', function () { v.remove(); });
+    document.body.appendChild(v);
+}
+
+function _actualizarDuplicados() {
+    var caja = _asegurarCajaDuplicados();
+    if (!caja) return;
+    var escrito = _normalizarNombreDuplicado(_campoProducto('inputNombreProducto'));
+    var tira = document.getElementById('sapDupTira'), titulo = document.getElementById('sapDupTitulo');
+    tira.textContent = '';
+    if (escrito.length < 2) { caja.hidden = true; return; }
+
+    var propia = _edicionProducto ? String(_edicionProducto.fila) : null;   // al configurar un producto, él mismo no cuenta
+    var iguales = [], parecidos = [];
+    document.querySelectorAll('#gridProductos .card-dinamica').forEach(function (card) {
+        if (card.getAttribute('data-origen-externo')) return;
+        var fila = card.getAttribute('data-sheet-row');
+        if (propia !== null && fila === propia) return;
+        var n = _normalizarNombreDuplicado(card.getAttribute('data-nombre'));
+        if (!n) return;
+        if (n === escrito) iguales.push(card);
+        else if (escrito.length >= 3 && n.indexOf(escrito) === 0) parecidos.push(card);
+    });
+
+    caja.hidden = false;
+    caja.classList.toggle('libre', iguales.length === 0 && parecidos.length === 0);
+    if (!iguales.length && !parecidos.length) {
+        titulo.textContent = '✅ No hay productos con este nombre.';
+        tira.parentNode.hidden = true;
+        return;
+    }
+    tira.parentNode.hidden = false;
+    var partes = [];
+    if (iguales.length) partes.push(iguales.length + (iguales.length === 1 ? ' producto con el mismo nombre' : ' productos con el mismo nombre'));
+    if (parecidos.length) partes.push(parecidos.length + (parecidos.length === 1 ? ' nombre parecido' : ' nombres parecidos') + ' (borde punteado)');
+    titulo.textContent = '⚠️ Ya hay ' + partes.join(' y ') + '. Revisa que no sea un duplicado:';
+
+    iguales.concat(parecidos).slice(0, _MAX_DUPLICADOS).forEach(function (card) {
+        var url = _primeraImagenDeCard(card);
+        var nombre = card.getAttribute('data-nombre') || '';
+        var fila = card.getAttribute('data-sheet-row');
+        var precio = card.getAttribute('data-precio-exacto') || card.getAttribute('data-precio') || '';
+        var texto = nombre + (fila ? ' · fila ' + fila : '') + (precio ? ' · $' + precio : '');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sap-dup-item' + (_normalizarNombreDuplicado(nombre) === escrito ? '' : ' parecido');
+        b.title = texto;
+        b.setAttribute('aria-label', 'Ver ' + texto);
+        if (url) {
+            var im = document.createElement('img');
+            im.src = url; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
+            b.appendChild(im);
+        } else {
+            b.textContent = '🖼️';
+        }
+        if (fila) { var f = document.createElement('span'); f.textContent = fila; b.appendChild(f); }
+        b.addEventListener('click', function () { if (url) _ampliarDuplicado(url, texto); });
+        tira.appendChild(b);
+    });
+    tira.scrollLeft = 0;
+    setTimeout(_actualizarFlechasDuplicados, 0);
+}
+
+(function engancharDuplicados() {
+    var input = document.getElementById('inputNombreProducto');
+    if (!input) { setTimeout(engancharDuplicados, 300); return; }
+    input.addEventListener('input', function () {
+        clearTimeout(_temporizadorDuplicados);
+        _temporizadorDuplicados = setTimeout(_actualizarDuplicados, 150);
+    });
+    // Al abrir el formulario el catálogo ya puede estar cargado: se revisa de nuevo
+    var sub = document.getElementById('submenuAgregarProducto');
+    if (sub) new MutationObserver(function () { if (sub.classList.contains('abierto')) _actualizarDuplicados(); })
+        .observe(sub, { attributes: true, attributeFilter: ['class'] });
+})();
 
 // ── Sub-etiquetas (columna H) ──
 // Igual que el servidor: minúsculas, sin comas ni barras, espacios simples y máx. 30 letras.
@@ -1175,6 +1311,7 @@ function abrirSubmenuEditarProducto() {
 
     function poner(id, v) { var el = document.getElementById(id); if (el) el.value = v; }
     poner('inputNombreProducto', datos.nombre);
+    _actualizarDuplicados();
     poner('inputPrecioOriginal', _atributoCard(card, 'data-precio-exacto') || _atributoCard(card, 'data-precio'));
     poner('inputPrecioBazar', _atributoCard(card, 'data-precio-bazar-exacto') || _atributoCard(card, 'data-precio-bazar'));
     poner('inputDescripcionProducto', _atributoCard(card, 'data-descripcion'));
