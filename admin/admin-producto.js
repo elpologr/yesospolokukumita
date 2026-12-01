@@ -716,6 +716,8 @@ function _pintarBotonImagen() {
     var sub = document.getElementById('sapBtnImagenSub');
     if (!t) return;
     var hay = _hayImagenPrincipal();
+    var bq = document.getElementById('btnQuitarPrincipal');
+    if (bq) bq.style.display = _hayPrincipalNueva() ? '' : 'none';
     t.textContent = hay ? 'Elegir otra imagen principal' : 'Agregar imagen';
     if (sub) sub.textContent = hay
         ? 'Reemplaza la principal; las fotos adicionales se conservan'
@@ -813,6 +815,77 @@ function _estadoExtrasProducto(t) {
     if (e) e.textContent = t || '';
 }
 
+// Quita la imagen principal que se acaba de elegir (foto o link) para poder elegir otra
+function quitarImagenPrincipalProducto() {
+    if (_guardandoProducto || _procesandoFotosProducto) return;
+    var ed = window.editorImagenProducto;
+    if (ed && ed.ocupado()) { mostrarToast('Espera a que termine de quitar el fondo.'); return; }
+    if (ed) ed.reset();
+    _imagenProductoSeleccionada = null;
+    _fotoOriginalProducto = null;
+    _principalElegida = false;
+    var pf = document.getElementById('previewImagenProducto');
+    if (pf) { pf.style.display = 'none'; pf.removeAttribute('src'); }
+    _limpiarUrlImagen();
+    var inp = document.getElementById('inputImagenProducto'); if (inp) inp.value = '';
+    _estadoImagen(_imagenesExtraProducto.length ? 'Imagen principal quitada. Elige otra o usa la ★ de una foto adicional.' : 'Imagen principal quitada.');
+    _sincronizarPreviaProducto();
+    _renderExtrasProducto();
+    validarFormularioProducto();
+}
+window.quitarImagenPrincipalProducto = quitarImagenPrincipalProducto;
+
+function _miniaturaDeImagen(dataUrl, lado) {
+    return new Promise(function (ok) {
+        var im = new Image();
+        im.onload = function () {
+            var k = Math.min(1, lado / Math.max(im.width, im.height));
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            ok(c.toDataURL('image/jpeg', 0.7));
+        };
+        im.onerror = function () { ok(dataUrl); };
+        im.src = dataUrl;
+    });
+}
+
+// ★ en una foto adicional: pasa a ser la principal y la principal actual baja a su lugar en las adicionales
+async function hacerPrincipalExtraProducto(i) {
+    if (_guardandoProducto || _procesandoFotosProducto) return;
+    var item = _imagenesExtraProducto[i];
+    if (!item) return;
+    var ed = window.editorImagenProducto;
+    if (ed && ed.ocupado()) { mostrarToast('Espera a que termine de quitar el fondo.'); return; }
+    if (_extraerUrlImgbb(_campoProducto('inputUrlImagenProducto'))) {
+        mostrarToast('La principal es un link de imgbb: quítalo primero (o usa «Quitar imagen principal») para pasar esta foto a principal.', 5000);
+        return;
+    }
+    _procesandoFotosProducto = true;
+    try {
+        var actual = _imagenProductoSeleccionada;   // principal nueva (ya con sus cambios, si los tiene)
+        if (actual) {
+            var mini = await _miniaturaDeImagen(actual, 160);
+            _imagenesExtraProducto[i] = { dataUrl: actual, miniatura: mini };   // la principal baja justo a este lugar
+        } else {
+            _imagenesExtraProducto.splice(i, 1);                                 // no había principal nueva: solo sube
+        }
+        if (ed) ed.reset();
+        _principalElegida = true;
+        _fotoOriginalProducto = item.dataUrl;
+        _imagenProductoSeleccionada = item.dataUrl;
+        var pf = document.getElementById('previewImagenProducto');
+        if (pf) { pf.src = item.dataUrl; pf.style.display = 'block'; }
+        _estadoImagen('★ Ahora esta es la imagen principal.' + ((!actual && _imagenesExistentes.length) ? ' Reemplaza a la ★ que ya tenía el producto.' : ''));
+    } finally {
+        _procesandoFotosProducto = false;
+    }
+    _sincronizarPreviaProducto();
+    _renderExtrasProducto();
+    validarFormularioProducto();
+}
+window.hacerPrincipalExtraProducto = hacerPrincipalExtraProducto;
+
 function _renderExtrasProducto() {
     _pintarBotonImagen();
     _renderExistentesProducto();
@@ -836,7 +909,14 @@ function _renderExtrasProducto() {
                 _imagenesExtraProducto.splice(i, 1);
                 _renderExtrasProducto();
             });
-            caja.appendChild(img); caja.appendChild(num); caja.appendChild(quitar);
+            var estrella = document.createElement('button');
+            estrella.type = 'button';
+            estrella.className = 'sap-extra-estrella';
+            estrella.title = 'Usar como imagen principal';
+            estrella.setAttribute('aria-label', 'Usar la foto ' + (i + 2) + ' como imagen principal');
+            estrella.textContent = '★';
+            estrella.addEventListener('click', function () { hacerPrincipalExtraProducto(i); });
+            caja.appendChild(img); caja.appendChild(num); caja.appendChild(quitar); caja.appendChild(estrella);
             lista.appendChild(caja);
         });
         lista.style.display = _imagenesExtraProducto.length ? 'flex' : 'none';

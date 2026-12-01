@@ -345,3 +345,7 @@ body.modo-oscuro .sap-bloque-imagenes.sap-arrastrando { background: rgba(232,96,
     pointer-events: none; display: none;
 }
 .sap-texto-preview.sap-texto-apagado { opacity: 0.4; }
+
+/* ── ★ de las fotos adicionales: esquina inferior derecha, pasa la foto a imagen principal ── */
+.sap-extra .sap-extra-estrella { top: auto; bottom: 2px; right: 2px; background: #c9972b; color: #fff; font-size: 13px; }
+.sap-extra .sap-extra-estrella:hover { background: #a87a1c; }
