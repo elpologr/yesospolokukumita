@@ -2187,60 +2187,93 @@ function actualizarBotonesEditarTarjetas() {
 })();
 
 // ── Arrastrar imágenes desde «Mis archivos» (en vez de presionar el botón) ──
-// Soltar sobre el botón «Agregar imagen» = imagen principal (si ya había una, la reemplaza; se toma solo una foto).
-// Soltar en cualquier otra parte de la columna de imágenes: sin imagen principal → la 1ª foto es la principal y las demás quedan
-// como adicionales; con imagen principal → se agregan como fotos adicionales.
+// Con el formulario abierto, soltar una o varias imágenes EN CUALQUIER PARTE del formulario las agrega:
+//  · sobre el botón «Agregar imagen» = imagen principal (si ya había una, la reemplaza; se toma solo una foto).
+//  · en cualquier otro lugar: sin imagen principal → la 1ª foto es la principal y las demás quedan como adicionales;
+//    con imagen principal → se agregan como fotos adicionales.
+// Los avisos (eventos) se escuchan en todo el documento, así que no dependen de que un elemento concreto siga siendo el mismo.
 (function engancharArrastrarImagenes() {
-    var sub = document.getElementById('submenuAgregarProducto');
-    var zona = sub && sub.querySelector('.sap-bloque-imagenes');
-    if (!zona) { setTimeout(engancharArrastrarImagenes, 300); return; }
+    if (window.__poloArrastrarImagenes) return;
+    window.__poloArrastrarImagenes = true;
 
+    function _sub() { return document.getElementById('submenuAgregarProducto'); }
+    function _formularioAbierto() { var s = _sub(); return !!s && s.classList.contains('abierto'); }
+    function _elemento(e) { var t = e.target; return t && t.nodeType === 1 ? t : (t && t.parentElement) || null; }
+    function _dentroDelFormulario(e) {
+        var s = _sub(), t = _elemento(e);
+        if (!s || !t || !s.contains(t)) return false;
+        return !(t.closest && t.closest('.sap-modal-etiqueta.abierto, .panel-nombre-modal'));   // con un cuadro abierto encima no se suelta nada
+    }
     function _hayArchivos(e) {
         var t = e.dataTransfer && e.dataTransfer.types;
         return !!t && Array.prototype.indexOf.call(t, 'Files') !== -1;
     }
+    function _archivosSoltados(dt) {
+        var lista = Array.prototype.slice.call((dt && dt.files) || []);
+        if (!lista.length && dt && dt.items) {
+            Array.prototype.forEach.call(dt.items, function (it) {
+                if (it.kind === 'file') { var f = it.getAsFile(); if (f) lista.push(f); }
+            });
+        }
+        return lista;
+    }
     function _soloImagenes(lista) {
         // Algunos archivos (webp, avif, jfif, heic…) llegan sin tipo desde la carpeta: también se reconocen por su extensión
-        return Array.prototype.filter.call(lista || [], function (f) {
+        return lista.filter(function (f) {
             return /^image\//.test(f.type) || (!f.type && /\.(jpe?g|jfif|png|webp|gif|avif|bmp|heic|heif)$/i.test(f.name || ''));
         });
     }
-    // Soltar un archivo fuera de la zona no debe abrirlo en la pestaña (se perdería el formulario)
-    ['dragover', 'drop'].forEach(function (nombre) {
-        sub.addEventListener(nombre, function (e) { if (_hayArchivos(e)) { e.preventDefault(); if (nombre === 'dragover') e.dataTransfer.dropEffect = 'none'; } });
-    });
 
-    var cuenta = 0;
-    function _marcar(on) { zona.classList.toggle('sap-arrastrando', on); }
-    zona.addEventListener('dragenter', function (e) { if (!_hayArchivos(e)) return; e.preventDefault(); cuenta++; _marcar(true); });
-    zona.addEventListener('dragover', function (e) {
-        if (!_hayArchivos(e)) return;
-        e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy';
-    });
-    zona.addEventListener('dragleave', function () { cuenta = Math.max(0, cuenta - 1); if (!cuenta) _marcar(false); });
-    zona.addEventListener('drop', async function (e) {
-        if (!_hayArchivos(e)) return;
-        e.preventDefault(); e.stopPropagation();
-        cuenta = 0; _marcar(false);
-        var archivos = _soloImagenes(e.dataTransfer.files);
-        if (!archivos.length) { mostrarToast('Suelta archivos de imagen (JPG, PNG, WEBP…).'); return; }
-        if (_procesandoFotosProducto) { mostrarToast('Espera a que termine de preparar las fotos.'); return; }
+    var _tMarca = null;
+    function _marcar(on) {
+        var z = document.querySelector('#submenuAgregarProducto .sap-bloque-imagenes');
+        if (z) z.classList.toggle('sap-arrastrando', on);
+    }
 
-        var sobreBoton = !!(e.target.closest && e.target.closest('.sap-agregar-imagen'));
-        var hayPrincipal = _hayImagenPrincipal();
+    function _alArrastrar(e) {
+        if (!_formularioAbierto() || !_hayArchivos(e)) return;
+        if (!_dentroDelFormulario(e)) return;
+        e.preventDefault();
+        try { e.dataTransfer.dropEffect = 'copy'; } catch (x) {}
+        _marcar(true);
+        clearTimeout(_tMarca);
+        _tMarca = setTimeout(function () { _marcar(false); }, 160);   // se apaga solo cuando el archivo sale del formulario
+    }
+    document.addEventListener('dragenter', _alArrastrar, true);
+    document.addEventListener('dragover', _alArrastrar, true);
 
-        // Los archivos se pasan directo a las funciones del formulario (sin meterlos en el <input type=file>, que en algunos
-        // navegadores ignora en silencio varios archivos soltados cuando no es «multiple»).
-        if (sobreBoton || !hayPrincipal) {
-            // Flujo del botón «Agregar imagen»
-            var lista = hayPrincipal ? archivos.slice(0, 1) : archivos;   // reemplazar la principal = una sola foto
-            if (hayPrincipal && archivos.length > 1) mostrarToast('Se tomó solo la primera como imagen principal.');
-            await previsualizarImagenProducto({ target: { files: lista, value: '' } });
-        } else {
-            // Ya hay principal: las fotos se suman como adicionales
-            await agregarImagenesExtraProducto({ target: { files: archivos, value: '' } });
+    document.addEventListener('drop', async function (e) {
+        if (!_formularioAbierto() || !_hayArchivos(e)) return;
+        // Soltar un archivo fuera de los lugares válidos no debe abrirlo en la pestaña (se perdería el formulario)
+        e.preventDefault();
+        if (!_dentroDelFormulario(e)) return;
+        e.stopPropagation();
+        clearTimeout(_tMarca); _marcar(false);
+        try {
+            var todos = _archivosSoltados(e.dataTransfer);
+            var archivos = _soloImagenes(todos);
+            console.log('[polo] soltaste', todos.length, 'archivo(s);', archivos.length, 'imagen(es):', todos.map(function (f) { return f.name + ' (' + (f.type || 'sin tipo') + ')'; }));
+            if (!archivos.length) { mostrarToast(todos.length ? 'Esos archivos no son imágenes. Suelta JPG, PNG, WEBP…' : 'El navegador no recibió ningún archivo. Intenta arrastrarlo de nuevo o usa el botón.'); return; }
+            if (_procesandoFotosProducto) { mostrarToast('Espera a que termine de preparar las fotos.'); return; }
+
+            var t = _elemento(e);
+            var sobreBoton = !!(t && t.closest && t.closest('.sap-agregar-imagen'));
+            var hayPrincipal = _hayImagenPrincipal();
+
+            // Los archivos se pasan directo a las funciones del formulario (sin meterlos en el <input type=file>)
+            if (sobreBoton || !hayPrincipal) {
+                var lista = hayPrincipal ? archivos.slice(0, 1) : archivos;   // reemplazar la principal = una sola foto
+                if (hayPrincipal && archivos.length > 1) mostrarToast('Se tomó solo la primera como imagen principal.');
+                await previsualizarImagenProducto({ target: { files: lista, value: '' } });
+            } else {
+                await agregarImagenesExtraProducto({ target: { files: archivos, value: '' } });
+            }
+        } catch (err) {
+            console.error('[polo] error al soltar imágenes:', err);
+            mostrarToast('❌ No se pudo agregar la imagen: ' + ((err && err.message) || err));
         }
-    });
+    }, true);
+    console.log('[polo] arrastrar imágenes al formulario: listo');
 })();
 
 
