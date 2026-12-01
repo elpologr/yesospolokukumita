@@ -250,3 +250,16 @@ body.modo-oscuro .sap-rect { background: #2a2218; border-color: #4a3a2e; color: 
 body.modo-oscuro .sap-ac-btn[aria-expanded="true"] { background: #8c7565; border-color: #8c7565; color: #fff; }
 body.modo-oscuro .sap-rect.sap-toggle.activo { background: #e8607a; border-color: #e8607a; color: #fff; }
 body.modo-oscuro .sap-rect.sap-toggle .sap-toggle-estado { background: rgba(255,255,255,0.12); }
+
+/* ── Tipo / Tema / Ocasión: dentro del recuadro azul, con el mismo estilo del botón «Agregar etiqueta nueva» ── */
+.sap-ac-grupo { gap: 8px; }
+.sap-ac-grupo .sap-ac-btn {
+    color: #3b5b78; background: rgba(255,255,255,0.75); border: 1.5px dashed #8fb6dc; border-radius: 12px;
+}
+.sap-ac-grupo .sap-ac-btn:active { background: #fff; }
+.sap-ac-grupo .sap-ac-btn[aria-expanded="true"] { background: #3b5b78; border: 1.5px solid #3b5b78; color: #fff; }
+.sap-ac-panel { display: flex; flex-direction: column; gap: 12px; padding: 2px 0 8px; }
+.sap-ac-panel[hidden] { display: none !important; }
+body.modo-oscuro .sap-ac-grupo .sap-ac-btn { color: #cfe3f7; background: rgba(0,0,0,0.2); border-color: #34506b; }
+body.modo-oscuro .sap-ac-grupo .sap-ac-btn[aria-expanded="true"] { background: #34506b; border-color: #34506b; color: #fff; }
+

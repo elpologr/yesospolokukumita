@@ -94,7 +94,7 @@
     <!-- Fredoka: tipografía del título que el editor de imagen pone sobre la foto del producto -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=6">
-    <link rel="stylesheet" href="admin/admin-producto.css?v=8">
+    <link rel="stylesheet" href="admin/admin-producto.css?v=10">
     <link rel="stylesheet" href="admin/mesa-admin.css?v=6">
     <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
@@ -1591,10 +1591,11 @@
 
       <!-- COLUMNA DERECHA (pegada al borde): 3 botones desplegables Tipo / Tema / Ocasión (solo uno abierto a la vez) → en oferta / más vendido → video → existencia → posición en la hoja -->
       <div class="sap-bloque sap-bloque-etiquetas">
+        <div class="sap-zona sap-ac-grupo" id="sapGrupoEtiquetas">
         <button type="button" class="sap-rect sap-ac-btn" id="btnAcTipo" aria-expanded="false" aria-controls="panelAcTipo" onclick="alternarAcordeonEtiquetas('tipo')">
             <span class="sap-ac-texto">🏷️ Tipo *</span><span class="sap-ac-cuenta" hidden></span><span class="sap-ac-flecha" aria-hidden="true">▾</span>
         </button>
-        <div class="sap-zona sap-ac-panel" id="panelAcTipo" role="region" hidden>
+        <div class="sap-ac-panel" id="panelAcTipo" role="region" hidden>
             <p class="sap-nota">Qué es la pieza (elige al menos uno).</p>
             <div class="sap-chips" id="chipsEtiquetaPrincipal">
                 <button type="button" class="sap-chip" data-valor="figuras" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">🗿 Figuras</button>
@@ -1614,7 +1615,7 @@
         <button type="button" class="sap-rect sap-ac-btn" id="btnAcTema" aria-expanded="false" aria-controls="panelAcTema" onclick="alternarAcordeonEtiquetas('tema')">
             <span class="sap-ac-texto">🧩 Tema</span><span class="sap-ac-cuenta" hidden></span><span class="sap-ac-flecha" aria-hidden="true">▾</span>
         </button>
-        <div class="sap-zona sap-ac-panel" id="panelAcTema" role="region" hidden>
+        <div class="sap-ac-panel" id="panelAcTema" role="region" hidden>
             <p class="sap-nota">De qué trata (opcional).</p>
             <div class="sap-chips" id="chipsTemaPrincipal">
                 <button type="button" class="sap-chip" data-valor="religioso" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">⛪ Religioso</button>
@@ -1635,7 +1636,7 @@
         <button type="button" class="sap-rect sap-ac-btn" id="btnAcEvento" aria-expanded="false" aria-controls="panelAcEvento" onclick="alternarAcordeonEtiquetas('evento')">
             <span class="sap-ac-texto">🎉 Ocasión</span><span class="sap-ac-cuenta" hidden></span><span class="sap-ac-flecha" aria-hidden="true">▾</span>
         </button>
-        <div class="sap-zona sap-ac-panel" id="panelAcEvento" role="region" hidden>
+        <div class="sap-ac-panel" id="panelAcEvento" role="region" hidden>
             <div class="sap-chips" id="chipsEtiquetaEvento">
                 <button type="button" class="sap-chip" data-valor="primera-comunion" aria-pressed="false" onclick="alternarEtiquetaEvento(this)">🙏 Primera comunión</button>
                 <button type="button" class="sap-chip" data-valor="bautizo" aria-pressed="false" onclick="alternarEtiquetaEvento(this)">🕊️ Bautizo</button>
@@ -1669,6 +1670,8 @@
             </div>
             <p class="sap-nota" id="sapEventosExtraNota" style="display:none;"></p>
         </div>
+
+        </div><!-- /sap-ac-grupo -->
 
         <button type="button" class="sap-rect sap-toggle" id="btnEnOfertaProducto" aria-pressed="false" onclick="alternarToggleProducto(this)"><span>🔥 En oferta</span><span class="sap-toggle-estado">No</span></button>
         <button type="button" class="sap-rect sap-toggle" id="btnMasVendidoProducto" aria-pressed="false" onclick="alternarToggleProducto(this)"><span>🏆 Más vendido</span><span class="sap-toggle-estado">No</span></button>
@@ -2028,7 +2031,7 @@
     <script src="temas-busqueda.js?v=2"></script>
     <script src="app.js?v=10"></script>
 <script src="etiquetas-barra.js?v=3"></script>
-    <script src="admin/admin-producto.js?v=12"></script>
+    <script src="admin/admin-producto.js?v=13"></script>
     <script src="admin/mesa-admin.js?v=15"></script>
     <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>

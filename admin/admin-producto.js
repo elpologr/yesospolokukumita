@@ -138,6 +138,7 @@ function _mostrarAcordeonEtiquetas(cual) {
         var z = _ACORDEON_ETIQUETAS[k], b = document.getElementById(z.btn), p = document.getElementById(z.panel);
         if (!b || !p) return;
         p.hidden = (k !== cual);
+        p.style.display = (k !== cual) ? 'none' : '';   // plegada pase lo que pase con el CSS
         b.setAttribute('aria-expanded', k === cual ? 'true' : 'false');
     });
 }
