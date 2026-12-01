@@ -388,15 +388,34 @@ function _ajustarTextoCard(el) {
     var cont = el.parentNode;
     var ancho = cont ? cont.clientWidth : 0;
     if (!ancho) return;
+    // Si el ancho y el texto no cambiaron, no se vuelve a medir (evita recalcular las 30 tarjetas en cada cambio de hoja)
+    var clave = ancho + '|' + el.textContent;
+    if (el._ajuste === clave) return;
+    el._ajuste = clave;
     var base = Math.max(12, Math.min(24, ancho * 0.075)), minimo = base * 0.7;
     el.style.whiteSpace = '';
     el.style.fontSize = base + 'px';
-    var tam = base;
-    while (el.scrollWidth > el.clientWidth + 0.5 && tam > minimo) { tam -= 0.5; el.style.fontSize = tam + 'px'; }
-    if (el.scrollWidth > el.clientWidth + 0.5) el.style.whiteSpace = 'normal';
+    // Una sola medición: se reduce en proporción en vez de probar de 0.5 px en 0.5 px
+    var sw = el.scrollWidth, cw = el.clientWidth;
+    if (sw > cw + 0.5) {
+        var tam = Math.max(minimo, Math.floor(base * (cw / sw) * 2) / 2);
+        el.style.fontSize = tam + 'px';
+        if (el.scrollWidth > el.clientWidth + 0.5) el.style.whiteSpace = 'normal';
+    }
+}
+// Los ajustes se agrupan en un solo frame para no forzar el diseño de la página una vez por tarjeta
+var _pendAjusteTexto = new Set(), _frameAjusteTexto = 0;
+function _programarAjusteTexto(el) {
+    _pendAjusteTexto.add(el);
+    if (_frameAjusteTexto) return;
+    _frameAjusteTexto = requestAnimationFrame(function () {
+        _frameAjusteTexto = 0;
+        var lista = Array.from(_pendAjusteTexto); _pendAjusteTexto.clear();
+        lista.forEach(_ajustarTextoCard);
+    });
 }
 var _roTextoCard = (typeof ResizeObserver === 'function') ? new ResizeObserver(function (entradas) {
-    entradas.forEach(function (en) { var t = en.target.querySelector('.texto-sobre-imagen'); if (t) _ajustarTextoCard(t); });
+    entradas.forEach(function (en) { var t = en.target.querySelector('.texto-sobre-imagen'); if (t && en.target.offsetParent !== null) _programarAjusteTexto(t); });
 }) : null;
 
 function _pintarBtnTextoCard(b, visible) {
@@ -565,6 +584,7 @@ function renderizarCatalogoCompleto() {
 
 // ── Versión genérica: pinta cualquier lista de productos en cualquier grid ──
 function renderizarCatalogoEnGrid(gridId, productos) {
+    window._contadorImgCatalogo = 0;
     var grid = document.getElementById(gridId);
     if (!grid) { console.warn('renderizarCatalogoEnGrid: #' + gridId + ' no encontrado'); return; }
     grid.innerHTML = '';
@@ -613,6 +633,8 @@ function renderizarCatalogoEnGrid(gridId, productos) {
         var imgContenedor = document.createElement('div');
         imgContenedor.className = 'img-contenedor-dinamico';
         var img = document.createElement('img');
+        img.decoding = 'async';
+        if (++window._contadorImgCatalogo > 30) img.loading = 'lazy';   // las primeras 30 (hoja 1) cargan ya; el resto, al acercarse
         img.src = p.imagen;
         img.alt = p.nombre;
         img.style.cssText = 'width:100%; height:100%; object-fit:cover;';
