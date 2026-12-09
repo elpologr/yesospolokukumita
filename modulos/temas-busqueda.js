@@ -28,6 +28,8 @@
     ['vaquero,vaquera,cowboy,western,oeste,charro,rancho,ranchero', 'vaca,toro,caballo,bota,botas,sombrero,lazo,herradura,cactus,sheriff,charro,charra,rancho,gallo,jaripeo'],
     ['muertos,dia de muertos,catrina,calavera,altar de muertos', 'catrina,calavera,calaca,ofrenda,cempasuchil,pan de muerto,alebrije,sugar skull,esqueleto'],
     ['navidad,navideno,navidena,navidenos,christmas', 'santa,santa claus,noel,reno,renos,duende,pino,nacimiento,pastorela,campana,muneco de nieve,nieve,estrella,esfera,trineo,cascanueces,grinch'],
+    ['arbol,arboles,arbolito,arbolitos', 'pino,pinos,pino navideno,abeto,abetos'],
+    ['pino,pinos,pinito,pinitos,abeto,abetos', 'arbol de navidad,arbol navideno,arbolito de navidad,arbolito navideno,abeto,abeto navideno'],
     ['halloween,terror,brujas,espeluznante', 'bruja,calabaza,fantasma,murcielago,arana,vampiro,momia,zombie,zombi,frankenstein,telarana,esqueleto,gato negro,drácula,dracula'],
     ['mexicano,mexicana,mexico,folklor,folklorico,artesanal mexicano', 'catrina,alebrije,charro,mariachi,sombrero,aguila,nopal,chile,piñata,pinata,huichol,talavera,otomi,tehuana,guadalupana,xoloitzcuintle,tequila,maracas,calavera'],
     ['mariachi,musical,instrumento', 'guitarra,guitarron,violin,trompeta,maracas,piano,arpa,tambor,bocina,nota,notas,microfono,vinil,disco'],

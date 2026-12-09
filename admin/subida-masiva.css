@@ -1,0 +1,21 @@
+/* PROYECTO: Yesos Polo Kukúmita · Ruta: admin/subida-masiva.css · Barra «Un producto / Lote de productos» dentro de «Agregar producto». */
+.sl-caja { padding: 12px; border: 1.5px dashed #e0d5cc; border-radius: 12px; background: #fff8f2; }
+.sl-elegir, .sl-panel { display: flex; flex-direction: column; gap: 8px; }
+.sl-titulo { font-size: 13px; font-weight: 700; color: #5c4d43; }
+.sl-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.sl-btn { padding: 10px 14px; border: 1.5px solid #e0d5cc; border-radius: 10px; background: #fff; color: #362a22; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sl-btn:hover:not(:disabled) { border-color: #e8607a; }
+.sl-btn.sl-activo { background: #e8607a; border-color: #e8607a; color: #fff; cursor: default; opacity: 1; }
+.sl-btn.sl-peligro { color: #c0392b; }
+.sl-nota { margin: 0; font-size: 12px; color: #a89080; }
+.sl-link { align-self: flex-start; padding: 0; border: 0; background: none; color: #8c7565; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.sl-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; color: #362a22; }
+.sl-ok { font-size: 12px; color: #2e7d32; }
+.sl-pista { height: 8px; border-radius: 6px; background: #eadfd5; overflow: hidden; }
+.sl-barra { height: 100%; width: 0; background: #e8607a; transition: width .3s; }
+.sl-archivo { font-size: 12px; color: #8c7565; word-break: break-all; }
+.sl-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #5c4d43; }
+.sl-check input { margin-top: 2px; }
+body.modo-oscuro .sl-caja { background: #2a2018; border-color: #3a3028; }
+body.modo-oscuro .sl-btn { background: #211a14; color: #f1e7de; border-color: #3a3028; }
+body.modo-oscuro .sl-titulo, body.modo-oscuro .sl-fila, body.modo-oscuro .sl-check { color: #f1e7de; }
