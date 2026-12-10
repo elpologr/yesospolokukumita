@@ -519,14 +519,16 @@
 
     // ── Panel: texto de la mesa (público) y edición (administrador) ──
     function textoSel() { return S.sel ? (S.textos[clave(S.sel.mr, S.sel.mc)] || '') : ''; }
+    function textoPublicoSel() { return S.sel ? (S.textos[clave(S.sel.mr, S.sel.mc)] || textoAuto(S.sel.mr, S.sel.mc)) : ''; }
     function actualizarPanel(cambioDeMesa) {
         var cap = $('mesasCaption'), panel = $('mesasPanelAdmin');
         if (!cap || !panel) return;
         actualizarPag();
         var txt = textoSel();
         // Público: el texto completo de la mesa tocada
-        cap.textContent = txt;
-        cap.style.display = (!S.editando && S.sel && txt) ? 'block' : 'none';
+        var txtPub = textoPublicoSel();
+        cap.textContent = txtPub;
+        cap.style.display = (!S.editando && S.sel && txtPub) ? 'block' : 'none';
         // Administrador: panel para escribir
         panel.classList.toggle('visible', S.editando);
         if (S.editando) {
@@ -537,6 +539,7 @@
             ta.disabled = !S.sel;
             $('mesasGuardar').disabled = !S.sel;
             $('mesasQuitar').disabled = !S.sel || !txt;
+            ta.placeholder = (S.sel && textoAuto(S.sel.mr, S.sel.mc)) ? 'Se muestra sola como «' + textoAuto(S.sel.mr, S.sel.mc) + '». Escribe aquí para cambiar el título.' : 'Texto de esta mesa…';
             if (cambioDeMesa || document.activeElement !== ta) ta.value = txt;
             actualizarCelda();
         }
@@ -1061,7 +1064,7 @@
     //   · «Más Vendido»                      → productos marcados como más vendidos
     //   · «Centros de Mesa»                  → productos con la etiqueta principal Centro de Mesa
     // Si una mesa 39 o 40 todavía no tiene texto, se asumen Centros de Mesa y Más Vendido respectivamente.
-    function reglaMesa(mr, mc) {
+    function reglaTexto(mr, mc) {
         var crudo = String(S.textos[clave(mr, mc)] || '').trim(), t = norm(crudo), n = numeroMesa(mr, mc);
         var m = /^\$\s*(\d+(?:\.\d+)?)/.exec(crudo) || /^(\d+(?:\.\d+)?)\s*(?:pesos|mxn|m\.n\.)?\s*$/i.exec(crudo) || /^(\d+(?:\.\d+)?)\s*pesos/i.exec(crudo);
         if (m) return { tipo: 'precio', valor: parseFloat(m[1]) };
@@ -1072,6 +1075,52 @@
         if (!t && n === 39) return { tipo: 'centros' };
         if (!t && n === 40) return { tipo: 'vendido' };
         return null;
+    }
+    // ── MESAS AUTOMÁTICAS POR PRECIO ──
+    // Cada precio distinto del catálogo tiene SU mesa, exista o no el texto de esa mesa en la hoja:
+    //   · Si una mesa ya tiene escrito un precio («$50 Pesos»), esa mesa se queda con ese precio (como siempre).
+    //   · Los precios que todavía no tienen mesa se reparten, de menor a mayor, entre las mesas SIN texto
+    //     (en orden: 1, 2, 3…; la 39 y la 40 siguen reservadas para Centros de Mesa y Más Vendido).
+    //   · Esas mesas muestran solas el título «$X Pesos». Si el administrador escribe un texto, el texto manda.
+    // No se guarda nada: se recalcula con el catálogo, así que un producto nuevo con un precio nuevo crea su mesa solo.
+    var EF = { clave: '', reglas: {}, sinMesa: [] };
+    function precioClave(p) { return Math.round(precioMostrado(p) * 100) / 100; }
+    function reglasAutomaticas() {
+        var L = catalogo(), suma = 0;
+        L.forEach(function (p) { suma += precioMostrado(p); });
+        var ck = S.ver + '|' + L.length + '|' + suma;
+        if (EF.clave === ck) return EF;
+        EF = { clave: ck, reglas: {}, sinMesa: [] };
+        if (!L.length) return EF;
+        var tomados = {}, libres = [], mr, mc;
+        for (mr = 0; mr < MESAS_F; mr++) for (mc = 0; mc < MESAS_C; mc++) {
+            var rt = reglaTexto(mr, mc);
+            if (rt) { if (rt.tipo === 'precio') tomados[Math.round(rt.valor * 100) / 100] = 1; }
+            else if (!String(S.textos[clave(mr, mc)] || '').trim()) libres.push([mr, mc]);
+        }
+        var vistos = {}, precios = [];
+        catProductos().forEach(function (p) {
+            var v = precioClave(p);
+            if (v > 0 && !tomados[v] && !vistos[v]) { vistos[v] = 1; precios.push(v); }
+        });
+        precios.sort(function (a, b) { return a - b; });
+        precios.forEach(function (v, i) {
+            if (i < libres.length) EF.reglas[clave(libres[i][0], libres[i][1])] = { tipo: 'precio', valor: v, auto: true };
+            else EF.sinMesa.push(v);
+        });
+        if (EF.sinMesa.length) console.warn('[mesas] no hay mesas libres para estos precios:', EF.sinMesa);
+        return EF;
+    }
+    // Título que se muestra en una mesa creada automáticamente (vacío si la mesa no es automática)
+    function textoAuto(mr, mc) {
+        var r = reglasAutomaticas().reglas[clave(mr, mc)];
+        return r ? ('$' + r.valor + ' Pesos') : '';
+    }
+    function reglaMesa(mr, mc) {
+        var r = reglaTexto(mr, mc);
+        if (r) return r;
+        if (String(S.textos[clave(mr, mc)] || '').trim()) return null;   // tiene un texto propio sin precio: se respeta
+        return reglasAutomaticas().reglas[clave(mr, mc)] || null;
     }
     function pzEsCentros(p) { return (p.tipos || []).some(function (t) { return /centros?[ -]de[ -]mesa/.test(norm(t)); }); }
     function pzEsVendido(p) { return !!p.masVendido || (p.tipos || []).some(function (t) { return /vendido/.test(norm(t)); }); }
@@ -1122,6 +1171,11 @@
                     var p = pend[n++]; S.celdas[k] = { n: p.nombre, i: p.imagen || '' };
                 }
             }
+        }
+        if (n && pm.regla.auto) {   // mesa automática: se le deja su título para que siga siendo la mesa de ese precio
+            var tit = '$' + pm.regla.valor + ' Pesos';
+            S.textos[clave(mr, mc)] = tit; guardarCache();
+            enviar(mr, mc, tit, true);
         }
         if (n) marcarSucia(mr, mc);
         return n;
@@ -1378,7 +1432,7 @@
         for (var mr = 0; mr < MESAS_F; mr++) {
             for (var mc = 0; mc < MESAS_C; mc++) {
                 if (!dibujable(mr, mc)) continue;
-                var texto = S.textos[clave(mr, mc)], vacio = false;
+                var texto = S.textos[clave(mr, mc)] || textoAuto(mr, mc), vacio = false;
                 if (!texto) {
                     // Al editar, las mesas sin texto muestran una pista tenue
                     if (!(S.editando && TW * k >= 9)) continue;
