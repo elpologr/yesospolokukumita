@@ -431,7 +431,8 @@ function _pintarBtnTextoCard(b, visible) {
 // mediante srcset: el atributo src y la propiedad img.src siguen siendo la imagen original, así que el modal, el
 // carrito, las mesas y los enlaces para compartir no cambian. Si la miniatura falla, la tarjeta vuelve sola a la original.
 // Para desactivarlo: poner USAR_MINIATURAS_CATALOGO en false.
-var USAR_MINIATURAS_CATALOGO = true;
+// (Para probar sin miniaturas sin editar nada: abrir la página con ?miniaturas=0 al final de la dirección.)
+var USAR_MINIATURAS_CATALOGO = !/[?&]miniaturas=0(&|$)/.test(location.search);
 function _miniaturaCatalogo(url, ancho) {
     if (!USAR_MINIATURAS_CATALOGO || !url || !/^https:\/\/i\.ibb\.co\//i.test(url)) return '';
     return 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=' + ancho + '&output=webp&q=80&we';
@@ -441,6 +442,11 @@ function _aplicarMiniaturaCatalogo(img, url) {
     if (!chica) return;
     img.srcset = chica + ' 360w, ' + grande + ' 640w';
     img.sizes = '(max-width: 768px) 50vw, 340px';
+    // Si la miniatura se queda tardando demasiado (no falla, pero no llega), se usa la imagen original
+    if (img.loading !== 'lazy') {
+        var t = setTimeout(function() { if (img.hasAttribute('srcset') && !img.complete) _alFallarImagenCatalogo(img); }, 8000);
+        img.addEventListener('load', function() { clearTimeout(t); }, { once: true });
+    }
 }
 // Si la miniatura no carga, se quita el srcset y se usa la imagen original; solo si ésta también falla sale el marcador
 function _alFallarImagenCatalogo(img) {
