@@ -7,6 +7,7 @@
 //   2) «Cuadrícula de productos»: todas las fotos de los productos, 12 columnas, agrupadas por etiqueta.
 //      Se pueden arrastrar para ordenarlas DENTRO de su etiqueta. Es solo una ayuda visual: se guarda en su propia
 //      pestaña de la hoja («OrdenCuadricula») y NO cambia la Hoja 1, ni las mesas, ni el orden del catálogo público.
+//   Además, en la cuadrícula hay «☑️ Seleccionar para eliminar»: se marcan varias fotos y se borran de la hoja de una vez (acción eliminarVarios de CodePolo.gs).
 // La seguridad real está en CodePolo.gs (idToken de Firebase + CORREOS_ADMIN); aquí solo se muestra u oculta el botón.
 // ══════════════════════════════════════════════════════════════════════════════
 (function () {
@@ -18,6 +19,10 @@
     var enBarra = [];                 // claves ("evento:slug" / "forma:slug") en el orden elegido
     var opcionesTodas = [];           // todas las etiquetas conocidas (de etiquetas-barra.js)
     var sucioCuad = false, btnGuardarCuad = null, btnDeshacerCuad = null, ordenGuardado = {};
+    // Selección para eliminar varios productos (mismo sistema que Yesos Fer)
+    var modoSel = false, seleccion = {}, requiereRecarga = false, eliminadosSesion = {}, zonaGruposRef = null;
+    var btnModoSel = null, btnSelVisibles = null, btnQuitarSel = null, btnEliminarSel = null, lblSel = null;
+    function claveProd(hoja, fila) { return (hoja || '0') + '|' + fila; }
 
     function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
     function sinAcentos(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -282,11 +287,14 @@
         var vistos = {}, out = [];
         document.querySelectorAll('#gridProductos .card-dinamica').forEach(function (c) {
             var nombre = (c.getAttribute('data-nombre') || '').trim();
-            if (!nombre || vistos[nombre]) return;
-            vistos[nombre] = 1;
+            var clave = c.getAttribute('data-num') || nombre;   // cada producto cuenta una vez (por su número, no por su nombre: así también se ven y se pueden eliminar los repetidos)
+            if (!nombre || vistos[clave]) return;
+            if (eliminadosSesion[claveProd(c.getAttribute('data-hoja'), c.getAttribute('data-sheet-row'))]) return;
+            vistos[clave] = 1;
             var img = c.querySelector('img');
             var tipos = (c.getAttribute('data-tipos') || '').split('|').map(function (t) { return t.replace(/^"+|"+$/g, '').trim(); }).filter(Boolean);
-            out.push({ nombre: nombre, src: img ? (img.currentSrc || img.src) : '', tipos: tipos });
+            // fila vacía = producto «prestado» de Velas/Etiquetas: no vive en la hoja de Polo y no se puede eliminar desde aquí
+            out.push({ nombre: nombre, src: img ? (img.currentSrc || img.src) : '', tipos: tipos, fila: c.getAttribute('data-sheet-row') || '', hoja: c.getAttribute('data-hoja') || '' });
         });
         return out;
     }
@@ -300,6 +308,14 @@
         btnDeshacerCuad = el('button', 'cp-btn', 'Descartar cambios'); btnDeshacerCuad.type = 'button'; btnDeshacerCuad.disabled = true;
         barra.appendChild(buscar); barra.appendChild(btnGuardarCuad); barra.appendChild(btnDeshacerCuad);
         caja.appendChild(barra);
+        var barraSel = el('div', 'cp-barra-sel');
+        btnModoSel = el('button', 'cp-btn', '☑️ Seleccionar para eliminar'); btnModoSel.type = 'button';
+        btnSelVisibles = el('button', 'cp-btn', 'Marcar los visibles'); btnSelVisibles.type = 'button';
+        btnQuitarSel = el('button', 'cp-btn', 'Quitar marcas'); btnQuitarSel.type = 'button';
+        btnEliminarSel = el('button', 'cp-btn peligro', '🗑️ Eliminar'); btnEliminarSel.type = 'button';
+        lblSel = el('span', 'cp-sel-cuenta', '');
+        barraSel.appendChild(btnModoSel); barraSel.appendChild(btnSelVisibles); barraSel.appendChild(btnQuitarSel); barraSel.appendChild(btnEliminarSel); barraSel.appendChild(lblSel);
+        caja.appendChild(barraSel);
         estadoCuad = el('div', 'cp-estado', 'Cargando orden guardado…'); estadoCuad.setAttribute('role', 'status'); caja.appendChild(estadoCuad);
         var zonaGrupos = el('div', 'cp-grupos'); caja.appendChild(zonaGrupos);
         cuerpo.appendChild(caja);
@@ -310,7 +326,23 @@
         try { var r = await post({ accion: 'cuadriculaLeer' }); ordenGuardado = r.orden || {}; mensaje(estadoCuad, '', false); }
         catch (e) { ordenGuardado = {}; mensaje(estadoCuad, 'No se pudo leer el orden guardado (' + e.message + '). Se muestra el orden normal.', true); }
 
+        zonaGruposRef = zonaGrupos;
         dibujarGrupos(zonaGrupos, productos);
+        refrescarSeleccion();
+        btnModoSel.addEventListener('click', function () {
+            if (!modoSel && sucioCuad && !confirm('Hay cambios de orden sin guardar. Si activas la selección puedes perderlos al eliminar. ¿Continuar?')) return;
+            modoSel = !modoSel; if (!modoSel) seleccion = {};
+            refrescarSeleccion();
+        });
+        btnSelVisibles.addEventListener('click', function () {
+            zonaGrupos.querySelectorAll('.cp-item').forEach(function (it) {
+                if (it.classList.contains('apagado') || !it.getAttribute('data-fila')) return;   // ocultos por la búsqueda, o sin fila en la hoja
+                seleccion[it.getAttribute('data-clave')] = { hoja: it.getAttribute('data-hoja'), fila: it.getAttribute('data-fila'), nombre: it.getAttribute('data-nombre') };
+            });
+            refrescarSeleccion();
+        });
+        btnQuitarSel.addEventListener('click', function () { seleccion = {}; refrescarSeleccion(); });
+        btnEliminarSel.addEventListener('click', eliminarSeleccion);
 
         buscar.addEventListener('input', function () {
             var q = sinAcentos(buscar.value).trim();
@@ -329,6 +361,45 @@
             try { await post({ accion: 'cuadriculaGuardar', orden: orden }); ordenGuardado = orden; marcarSucio(false); mensaje(estadoCuad, '✅ Orden guardado.', false); }
             catch (e) { btnGuardarCuad.disabled = btnDeshacerCuad.disabled = false; mensaje(estadoCuad, e.message, true); }
         });
+    }
+    function refrescarSeleccion() {
+        if (!btnModoSel) return;
+        var n = Object.keys(seleccion).length;
+        btnModoSel.textContent = modoSel ? '✖ Salir de la selección' : '☑️ Seleccionar para eliminar';
+        btnSelVisibles.style.display = btnQuitarSel.style.display = btnEliminarSel.style.display = lblSel.style.display = modoSel ? '' : 'none';
+        btnEliminarSel.textContent = '🗑️ Eliminar ' + n;
+        btnEliminarSel.disabled = !n || requiereRecarga;
+        lblSel.textContent = requiereRecarga ? 'Recarga la página antes de borrar más (las filas de la hoja cambiaron).' : (n ? n + ' marcados' : 'Toca las fotos para marcarlas.');
+        if (zonaGruposRef) {
+            zonaGruposRef.classList.toggle('modo-sel', modoSel);
+            zonaGruposRef.querySelectorAll('.cp-item').forEach(function (it) { it.classList.toggle('marcado', modoSel && !!seleccion[it.getAttribute('data-clave')]); });
+        }
+    }
+    async function eliminarSeleccion() {
+        var claves = Object.keys(seleccion), n = claves.length;
+        if (!n || requiereRecarga) return;
+        var nombres = claves.map(function (k) { return seleccion[k].nombre; });
+        var muestra = nombres.slice(0, 8).join('\n• ');
+        if (!confirm('Vas a ELIMINAR ' + n + ' producto' + (n > 1 ? 's' : '') + ' de la hoja de Google Sheets (no se puede deshacer):\n\n• ' + muestra + (n > 8 ? '\n… y ' + (n - 8) + ' más' : '') + '\n\nLos productos de abajo subirán de fila. ¿Eliminar?')) return;
+        if (n >= 10 && !confirm('Son ' + n + ' productos. ¿Confirmas otra vez que quieres eliminarlos todos?')) return;
+        btnEliminarSel.disabled = true; btnModoSel.disabled = true;
+        mensaje(estadoCuad, 'Eliminando ' + n + ' productos… no cierres esta pantalla.', false);
+        var items = claves.map(function (k) { return { hoja: Number(seleccion[k].hoja) || 0, fila: Number(seleccion[k].fila), nombre: seleccion[k].nombre }; });
+        try {
+            var r = await post({ accion: 'eliminarVarios', items: items });
+            var ok = {}; (r.eliminados || []).forEach(function (nm) { ok[nm] = 1; });
+            claves.forEach(function (k) { if (ok[seleccion[k].nombre]) { eliminadosSesion[k] = 1; delete seleccion[k]; } });
+            requiereRecarga = true;
+            // Sin esto, al recargar se mostraría la copia guardada del catálogo (caché de unos minutos) con los productos ya borrados
+            try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('kukumita_csv') === 0) sessionStorage.removeItem(k); }); } catch (x) {}
+            var om = r.omitidos || [];
+            mensaje(estadoCuad, '✅ Eliminados: ' + (r.eliminados || []).length + '.' + (om.length ? ' ⚠️ No se eliminaron ' + om.length + ': ' + om.slice(0, 3).map(function (o) { return o.nombre + ' (' + o.motivo + ')'; }).join('; ') + (om.length > 3 ? '…' : '') : '') + ' Recarga la página en unos segundos para ver los cambios.', om.length > 0);
+            if (zonaGruposRef) dibujarGrupos(zonaGruposRef, leerProductos());
+        } catch (e) {
+            mensaje(estadoCuad, e.message + ' (Si dudas, revisa la hoja: pudo borrarse algo antes del error.)', true);
+        }
+        btnModoSel.disabled = false;
+        refrescarSeleccion();
     }
     function marcarSucio(v) {
         sucioCuad = !!v;
@@ -359,9 +430,18 @@
             var rejilla = el('div', 'cp-rejilla');
             lista.forEach(function (p) {
                 var it = el('div', 'cp-item'); it.setAttribute('data-nombre', p.nombre); it.title = p.nombre;
+                it.setAttribute('data-clave', claveProd(p.hoja, p.fila)); it.setAttribute('data-hoja', p.hoja || ''); it.setAttribute('data-fila', p.fila || '');
                 var im = el('img'); im.alt = p.nombre; im.loading = 'lazy'; im.decoding = 'async'; im.draggable = false;
                 if (p.src) im.src = p.src;
-                it.appendChild(im); rejilla.appendChild(it);
+                it.appendChild(im);
+                it.addEventListener('click', function () {
+                    if (!modoSel) return;   // fuera del modo selección, tocar una foto no hace nada (solo se arrastra)
+                    var kk = it.getAttribute('data-clave');
+                    if (!p.fila) { mensaje(estadoCuad, 'Este producto no tiene fila en la hoja de Polo (viene de Velas o Etiquetas): no se puede eliminar desde aquí.', true); return; }
+                    if (seleccion[kk]) delete seleccion[kk]; else seleccion[kk] = { hoja: p.hoja, fila: p.fila, nombre: p.nombre };
+                    refrescarSeleccion();
+                });
+                rejilla.appendChild(it);
             });
             g.appendChild(rejilla); zona.appendChild(g);
             activarArrastre(rejilla);
@@ -372,6 +452,7 @@
     function activarArrastre(rejilla) {
         rejilla.addEventListener('pointerdown', function (e) {
             var item = e.target.closest('.cp-item');
+            if (modoSel) return;   // en modo selección no se arrastra
             if (!item || (e.pointerType === 'mouse' && e.button !== 0)) return;
             var sx = e.clientX, sy = e.clientY, tactil = e.pointerType !== 'mouse', arrastrando = false, temporizador = null, fantasma = null, ordenAntes = firma();
             function firma() { return Array.prototype.map.call(rejilla.children, function (i) { return i.getAttribute('data-nombre'); }).join('\u0001'); }
