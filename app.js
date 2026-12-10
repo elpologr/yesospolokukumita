@@ -424,6 +424,34 @@ function _pintarBtnTextoCard(b, visible) {
     b.setAttribute('aria-label', b.title);
 }
 
+// ── Miniaturas para el catálogo ──
+// Las fotos se guardan en tamaño grande (hasta 1200 px) pero cada tarjeta las muestra en ~160–340 px. En el celular
+// el navegador descarta de memoria las fotos grandes que salen de pantalla y las vuelve a decodificar al hacer scroll
+// (se ven huecos o «invisibles» un instante). Aquí cada tarjeta pide una versión reducida (WebP, 360 o 640 px de ancho)
+// mediante srcset: el atributo src y la propiedad img.src siguen siendo la imagen original, así que el modal, el
+// carrito, las mesas y los enlaces para compartir no cambian. Si la miniatura falla, la tarjeta vuelve sola a la original.
+// Para desactivarlo: poner USAR_MINIATURAS_CATALOGO en false.
+var USAR_MINIATURAS_CATALOGO = true;
+function _miniaturaCatalogo(url, ancho) {
+    if (!USAR_MINIATURAS_CATALOGO || !url || !/^https:\/\/i\.ibb\.co\//i.test(url)) return '';
+    return 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=' + ancho + '&output=webp&q=80&we';
+}
+function _aplicarMiniaturaCatalogo(img, url) {
+    var chica = _miniaturaCatalogo(url, 360), grande = _miniaturaCatalogo(url, 640);
+    if (!chica) return;
+    img.srcset = chica + ' 360w, ' + grande + ' 640w';
+    img.sizes = '(max-width: 768px) 50vw, 340px';
+}
+// Si la miniatura no carga, se quita el srcset y se usa la imagen original; solo si ésta también falla sale el marcador
+function _alFallarImagenCatalogo(img) {
+    if (img.hasAttribute('srcset')) {
+        img.removeAttribute('srcset'); img.removeAttribute('sizes');
+        img.src = img.getAttribute('src');
+        return true;
+    }
+    return false;
+}
+
 var _alternandoTextoImagen = false;
 async function _alternarTextoImagenCard(card) {
     if (_alternandoTextoImagen) return;
@@ -636,9 +664,11 @@ function renderizarCatalogoEnGrid(gridId, productos) {
         img.decoding = 'async';
         if (++window._contadorImgCatalogo > 30) img.loading = 'lazy';   // las primeras 30 (hoja 1) cargan ya; el resto, al acercarse
         img.src = p.imagen;
+        _aplicarMiniaturaCatalogo(img, p.imagen);
         img.alt = p.nombre;
         img.style.cssText = 'width:100%; height:100%; object-fit:cover;';
         img.onerror = function() {
+            if (_alFallarImagenCatalogo(this)) return;
             if (typeof mostrarPlaceholder === 'function') mostrarPlaceholder(this);
         };
         imgContenedor.appendChild(img);
